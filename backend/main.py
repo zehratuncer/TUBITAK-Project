@@ -2,32 +2,54 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import os
 
+from .database import engine, Base, SessionLocal
+from .models import *
+from .seeds import init_db_seeds
+from .routers import auth_router, experiment_router, admin_router
+
+# Initialize database schema
+Base.metadata.create_all(bind=engine)
+
+# Seed initial data (default admin and 9 default neuromarketing ads)
+db = SessionLocal()
+try:
+    init_db_seeds(db)
+finally:
+    db.close()
+
 app = FastAPI(
     title="Webcam Eye-Tracking API",
     description="API for Academic Neuromarketing Video Eye-Tracking & Survey Platform",
-    version="0.1.0"
+    version="0.2.0"
 )
 
-# CORS setup for frontend development
+# CORS setup
+origins = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Register routers
+app.include_router(auth_router.router)
+app.include_router(experiment_router.router)
+app.include_router(admin_router.router)
 
 @app.get("/")
 def read_root():
     return {
         "status": "online",
         "service": "Webcam Eye-Tracking API",
-        "version": "0.1.0"
+        "version": "0.2.0"
     }
 
 @app.get("/api/health")
 def health_check():
     return {
         "healthy": True,
-        "mode": os.getenv("ENV", "development")
+        "mode": os.getenv("ENV", "development"),
+        "database": "sqlite"
     }

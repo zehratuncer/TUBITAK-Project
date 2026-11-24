@@ -23,23 +23,23 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
 ---
 
 ## 📌 Faz 2: Veritabanı Şeması ve Backend Çekirdeği
-- [ ] **2.1. SQLite Veritabanı Modelleri (`backend/models/`)**
-  - [ ] `admin_users`: Parolalı giriş ve oturum yönetimi (güvenli hashleme).
-  - [ ] `participants`: Anonim katılımcı kimliği (`participant_id`), cinsiyet beyanı, yaş aralığı.
-  - [ ] `sessions`: Cihaz çözünürlüğü, tarayıcı bilgisi, onam durumu, kalibrasyon skoru, genel durum.
-  - [ ] `videos`: Başlık, sektör, dosya yolu/URL, süre, aktif/pasif durumu (9 başlangıç videosu).
-  - [ ] `trials`: Katılımcı-video eşleşmesi, gösterim sırası, tamamlanma durumu.
-  - [ ] `gaze_samples`: Zaman serisi ham ölçümleri (zaman damgası, bakış koordinatları, güvenilirlik, göz açıklığı vb.).
-  - [ ] `fixations`: Başlangıç/bitiş süresi, merkez x-y koordinatları, süre.
-  - [ ] `saccades`: Başlangıç/bitiş koordinatları, süre, mesafe, tahmini hız.
-  - [ ] `survey_responses`: Video sonrası 5'li Likert ölçekli mikro anket yanıtları.
-  - [ ] `quality_events`: Yüz kaybı, sekme değiştirme, düşük güvenilirlik logları.
-  - [ ] `derived_features`: Deneme düzeyinde türetilmiş öznitelikler (entropi, ortalama süreler vb.).
-- [ ] **2.2. FastAPI Uç Noktaları (REST API)**
-  - [ ] **Yönetici/Auth:** Giriş yapma, parola değiştirme, sistem ayarları.
-  - [ ] **Deney Yönetimi:** Aktif videoları çekme, katılımcı oturumu başlatma, oturum tamamlama.
-  - [ ] **Veri Kaydı:** Gaze sample toplu kaydı (batching), anket yanıtı kaydı, kalite olayı loglama.
-  - [ ] **Araştırmacı Raporları:** Oturum listesi, deneme detayları, veri kalitesi güncelleme, veri silme (GDPR/etik uyumlu).
+- [x] **2.1. SQLite Veritabanı Modelleri (`backend/models/`)**
+  - [x] `admin_users`: Parolalı giriş ve oturum yönetimi (güvenli hashleme).
+  - [x] `participants`: Anonim katılımcı kimliği (`participant_id`), cinsiyet beyanı, yaş aralığı.
+  - [x] `sessions`: Cihaz çözünürlüğü, tarayıcı bilgisi, onam durumu, kalibrasyon skoru, genel durum.
+  - [x] `videos`: Başlık, sektör, dosya yolu/URL, süre, aktif/pasif durumu (9 başlangıç videosu).
+  - [x] `trials`: Katılımcı-video eşleşmesi, gösterim sırası, tamamlanma durumu.
+  - [x] `gaze_samples`: Zaman serisi ham ölçümleri (zaman damgası, bakış koordinatları, güvenilirlik, göz açıklığı vb.).
+  - [x] `fixations`: Başlangıç/bitiş süresi, merkez x-y koordinatları, süre.
+  - [x] `saccades`: Başlangıç/bitiş koordinatları, süre, mesafe, tahmini hız.
+  - [x] `survey_responses`: Video sonrası 5'li Likert ölçekli mikro anket yanıtları.
+  - [x] `quality_events`: Yüz kaybı, sekme değiştirme, düşük güvenilirlik logları.
+  - [x] `derived_features`: Deneme düzeyinde türetilmiş öznitelikler (entropi, ortalama süreler vb.).
+- [x] **2.2. FastAPI Uç Noktaları (REST API)**
+  - [x] **Yönetici/Auth:** Giriş yapma, parola değiştirme, sistem ayarları.
+  - [x] **Deney Yönetimi:** Aktif videoları çekme, katılımcı oturumu başlatma, oturum tamamlama.
+  - [x] **Veri Kaydı:** Gaze sample toplu kaydı (batching), anket yanıtı kaydı, kalite olayı loglama.
+  - [x] **Araştırmacı Raporları:** Oturum listesi, deneme detayları, veri kalitesi güncelleme, veri silme (GDPR/etik uyumlu).
 
 ---
 
