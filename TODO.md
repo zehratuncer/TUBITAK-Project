@@ -137,3 +137,40 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
 - [x] **7.3. Dokümantasyon ve Çalıştırma Betikleri**
   - [x] `run_app.bat` / PowerShell başlatma betikleri (Windows tek tıkla çalıştırma).
   - [x] Kapsamlı `README.md` (Kurulum, Mimari, Bilimsel Sınırlılıklar, Sorun Giderme).
+
+---
+
+## 🔧 Fixlenecek Yeni Görevler
+
+> Bu görevler, gerçek reklam videoları eklenmeden ve katılımcı verisi toplamaya başlanmadan önce tamamlanmalıdır.
+
+- [ ] **F1 - Gerçek deney verisinden metrik üretimi**
+  - [ ] Her video denemesi tamamlandığında kaydedilen ham bakış örneklerinden fiksasyon ve sakkadları hesapla.
+  - [ ] `valid_samples_ratio`, kalite olayları ve tüm `derived_features` alanlarını gerçek oturum için kaydet.
+  - [ ] Kalite eşiği altında kalan denemeleri açıklanabilir dışlama nedenleriyle işaretle.
+
+- [ ] **F2 - CSV dışa aktarma düzeltmeleri**
+  - [ ] `trial_level_features.csv` alan adlarını `DerivedFeature` veri modeliyle eşleştir.
+  - [ ] Yönetici yetkilendirmesiyle CSV indirmeyi `fetch` ve Blob kullanarak çalışır hale getir.
+  - [ ] Heatmap ve CSV sorgularındaki sessiz kayıt sınırlarını kaldır veya sayfalama/eksiksiz dışa aktarma uygula.
+
+- [ ] **F3 - Gerçek reklam videolarının eklenmesi ve sunulması**
+  - [ ] Öğretmen ve araştırma ekibi tarafından hazırlanacak 9 reklam videosunu `data/videos/` klasörüne ekle.
+  - [ ] Backend'in video klasörünü güvenli statik kaynak olarak sunmasını sağla.
+  - [ ] Video ekleme paneline gerçek dosya yükleme, dosya türü ve süre doğrulaması ekle.
+  - [ ] Her videonun 15-30 saniye, oynatılabilir ve doğru sektörle eşleştiğini pilot testte doğrula.
+
+- [ ] **F4 - Bilimsel ölçüm ve kalibrasyon doğruluğu**
+  - [ ] Kalibrasyon değerlendirmesinde sabit 1920x1080 yerine katılımcının gerçek ekran çözünürlüğünü kullan.
+  - [ ] Göreli pupil indeksini göz açıklığından ayır; güvenilir bir iris/pupil oranı elde edilemiyorsa metriği devre dışı bırak ve raporda sınırlılığı belirt.
+  - [ ] Işık yeterliliği ve çoklu yüz kontrollerini gerçek ölçümlere dayandır.
+
+- [ ] **F5 - Deney protokolü ve güvenlik uyumu**
+  - [ ] Yaş grubu seçeneklerini yalnızca 18-45 aralığıyla sınırla.
+  - [ ] İlk girişte parola değişimini yalnızca uyarı değil, panel erişimi için zorunlu kıl.
+  - [ ] Tam API uçtan uca testinin takılma nedenini düzelt; katılımcı kaydı, veri kaydı, anket, tamamlanma ve yönetici dışa aktarımı tek akışta test et.
+
+- [ ] **F6 - Gerçek video ve pilot test öncesi kabul kontrolü**
+  - [ ] Boş/eksik video dosyasında demo zamanlayıcısına geçmek yerine deneyi başlatmayı engelle ve açık hata mesajı göster.
+  - [ ] En az 3-5 gönüllü ile pilot çalışma yap; kalibrasyon, video oynatma, veri kaydı, CSV ve analiz raporunu uçtan uca doğrula.
+  - [ ] Pilot verisini gerçek araştırma veri setinden ayrı tut ve resmî veri toplamadan önce temizle.
