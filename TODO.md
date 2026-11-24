@@ -44,19 +44,19 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
 ---
 
 ## 📌 Faz 3: Eye-Tracking Motoru ve Algoritmik Çözümler
-- [ ] **3.1. MediaPipe Entegrasyonu ve Landmark Tespiti**
-  - [ ] Webcam video akışından göz ve iris landmark'larının gerçek zamanlı çıkarılması.
-  - [ ] Göz açıklığı oranı (Eye Aspect Ratio - EAR) ile göz kırpma (blink) tespiti.
-  - [ ] İris ve pupil göreli oranının hesaplanması (`relative_pupil_index`).
-- [ ] **3.2. Kalibrasyon ve Regresyon Modeli**
-  - [ ] 9 noktalı (3x3 grid) kalibrasyon ekranı.
-  - [ ] Hedef noktada bekleme (1-1.5 sn) ve geçerli örneklerin toplanması.
-  - [ ] Kişiye özel bakış regresyon modelinin (Ridge/Polynomial Regresyon) eğitilmesi.
-  - [ ] Doğruluk testi ve kalite skorunun (%80 eşiği) hesaplanması; gerekirse otomatik tekrar önerisi.
-- [ ] **3.3. Fiksasyon ve Sakkad Algoritmaları (I-DT / I-VT)**
-  - [ ] I-DT (Dispersion-Threshold) fiksasyon tespit algoritmasının yazılması (min 100 ms).
-  - [ ] Ardışık fiksasyonlar arası sakkad geçişlerinin, genlik ve hız metriklerinin türetilmesi.
-  - [ ] Koordinatların ekran çözünürlüğüne göre normalize edilmesi.
+- [x] **3.1. MediaPipe Entegrasyonu ve Landmark Tespiti**
+  - [x] Webcam video akışından göz ve iris landmark'larının gerçek zamanlı çıkarılması.
+  - [x] Göz açıklığı oranı (Eye Aspect Ratio - EAR) ile göz kırpma (blink) tespiti.
+  - [x] İris ve pupil göreli oranının hesaplanması (`relative_pupil_index`).
+- [x] **3.2. Kalibrasyon ve Regresyon Modeli**
+  - [x] 9 noktalı (3x3 grid) kalibrasyon ekranı.
+  - [x] Hedef noktada bekleme (1-1.5 sn) ve geçerli örneklerin toplanması.
+  - [x] Kişiye özel bakış regresyon modelinin (Ridge/Polynomial Regresyon) eğitilmesi.
+  - [x] Doğruluk testi ve kalite skorunun (%80 eşiği) hesaplanması; gerekirse otomatik tekrar önerisi.
+- [x] **3.3. Fiksasyon ve Sakkad Algoritmaları (I-DT / I-VT)**
+  - [x] I-DT (Dispersion-Threshold) fiksasyon tespit algoritmasının yazılması (min 100 ms).
+  - [x] Ardışık fiksasyonlar arası sakkad geçişlerinin, genlik ve hız metriklerinin türetilmesi.
+  - [x] Koordinatların ekran çözünürlüğüne göre normalize edilmesi.
 
 ---
 
