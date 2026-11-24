@@ -13,6 +13,8 @@ import { CalibrationScreen } from './components/CalibrationScreen';
 import { VideoViewerScreen } from './components/VideoViewerScreen';
 import { SurveyScreen } from './components/SurveyScreen';
 import { CompletionScreen } from './components/CompletionScreen';
+import { AdminDashboard } from './components/AdminDashboard';
+import { Shield } from 'lucide-react';
 
 type ExperimentStep =
   | 'consent'
@@ -20,7 +22,8 @@ type ExperimentStep =
   | 'calibration'
   | 'video_watch'
   | 'survey'
-  | 'completed';
+  | 'completed'
+  | 'admin';
 
 function App() {
   const engine = useMemo(() => new EyeTrackingEngine(), []);
@@ -118,7 +121,24 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-4 relative">
+      {/* Araştırmacı Yönetim Paneli Hızlı Geçiş Butonu */}
+      {step !== 'video_watch' && step !== 'calibration' && (
+        <div className="absolute top-4 right-4 z-40">
+          <button
+            onClick={() => setStep(step === 'admin' ? 'consent' : 'admin')}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/80 rounded-xl text-xs font-medium transition cursor-pointer backdrop-blur"
+          >
+            <Shield className="w-3.5 h-3.5 text-indigo-400" />
+            <span>{step === 'admin' ? 'Katılımcı Ekranı' : 'Yönetici Paneli'}</span>
+          </button>
+        </div>
+      )}
+
+      {step === 'admin' && (
+        <AdminDashboard onBackToExperiment={() => setStep('consent')} />
+      )}
+
       {step === 'consent' && (
         <ConsentScreen
           onComplete={handleConsentComplete}

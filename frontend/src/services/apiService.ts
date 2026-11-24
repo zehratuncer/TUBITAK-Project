@@ -168,4 +168,98 @@ export const apiService = {
     if (!res.ok) throw new Error('Oturum tamamlama başarısız.');
     return res.json();
   },
+
+  // --- Admin API ---
+  async adminLogin(username: string, password: string): Promise<{ access_token: string; must_change_password: boolean }> {
+    const res = await fetch(`${API_BASE}/api/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    if (!res.ok) throw new Error('Kullanıcı adı veya şifre hatalı.');
+    return res.json();
+  },
+
+  async adminChangePassword(token: string, oldPassword: string, newPassword: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/admin/change-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ old_password: oldPassword, new_password: newPassword }),
+    });
+    if (!res.ok) throw new Error('Şifre değiştirilemedi.');
+    return res.json();
+  },
+
+  async getAdminSessions(token: string, filters?: { gender?: string; quality?: string; status?: string }): Promise<any[]> {
+    const params = new URLSearchParams();
+    if (filters?.gender) params.append('gender', filters.gender);
+    if (filters?.quality) params.append('quality', filters.quality);
+    if (filters?.status) params.append('status', filters.status);
+
+    const res = await fetch(`${API_BASE}/api/admin/sessions?${params.toString()}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error('Oturum listesi alınamadı.');
+    return res.json();
+  },
+
+  async updateSessionQuality(token: string, sessionId: string, qualityStatus: string, qualityNotes?: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/admin/session/${sessionId}/quality`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ quality_status: qualityStatus, quality_notes: qualityNotes }),
+    });
+    if (!res.ok) throw new Error('Kalite güncellenemedi.');
+    return res.json();
+  },
+
+  async deleteSession(token: string, sessionId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/admin/session/${sessionId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error('Oturum silinemedi.');
+    return res.json();
+  },
+
+  async getAdminVideos(token: string): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/api/admin/videos`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error('Videolar alınamadı.');
+    return res.json();
+  },
+
+  async addAdminVideo(token: string, video: { title: string; sector: string; filename: string; duration_seconds: number }): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/admin/videos`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(video),
+    });
+    if (!res.ok) throw new Error('Video eklenemedi.');
+    return res.json();
+  },
+
+  async getHeatmapData(token: string, videoId: string, gender?: string): Promise<any> {
+    const params = new URLSearchParams({ video_id: videoId });
+    if (gender && gender !== 'all') params.append('gender', gender);
+    const res = await fetch(`${API_BASE}/api/admin/heatmap-data?${params.toString()}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error('Isı haritası verisi alınamadı.');
+    return res.json();
+  },
+
+  getExportUrl(_token: string, reportType: string): string {
+    return `${API_BASE}/api/admin/export/${reportType}`;
+  },
 };

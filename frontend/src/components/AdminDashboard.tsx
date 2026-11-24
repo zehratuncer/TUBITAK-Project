@@ -1,0 +1,818 @@
+import React, { useEffect, useState, useRef } from 'react';
+import {
+  LayoutDashboard,
+  Users,
+  Video,
+  Download,
+  Flame,
+  KeyRound,
+  LogOut,
+  Trash2,
+  CheckCircle,
+  AlertTriangle,
+  Plus,
+  RefreshCw,
+} from 'lucide-react';
+import { apiService } from '../services/apiService';
+
+interface AdminDashboardProps {
+  onBackToExperiment: () => void;
+}
+
+export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperiment }) => {
+  const [token, setToken] = useState<string | null>(localStorage.getItem('admin_token'));
+  const [username, setUsername] = useState('admin');
+  const [password, setPassword] = useState('');
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [mustChangePw, setMustChangePw] = useState<boolean>(false);
+
+  // Şifre değiştirme alanları
+  const [oldPw, setOldPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [pwMsg, setPwMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Tab yönetimi
+  const [currentTab, setCurrentTab] = useState<'sessions' | 'videos' | 'heatmap' | 'export' | 'security'>('sessions');
+
+  // Oturumlar
+  const [sessions, setSessions] = useState<any[]>([]);
+  const [filterGender, setFilterGender] = useState<string>('');
+  const [filterQuality, setFilterQuality] = useState<string>('');
+  const [loadingSessions, setLoadingSessions] = useState<boolean>(false);
+
+  // Videolar
+  const [videos, setVideos] = useState<any[]>([]);
+  const [newVidTitle, setNewVidTitle] = useState('');
+  const [newVidSector, setNewVidSector] = useState('Otomotiv');
+  const [newVidFilename, setNewVidFilename] = useState('');
+  const [newVidDuration, setNewVidDuration] = useState(15);
+  const [showAddVidModal, setShowAddVidModal] = useState(false);
+
+  // Isı Haritası
+  const [selectedHeatmapVid, setSelectedHeatmapVid] = useState<string>('');
+  const [heatmapGender, setHeatmapGender] = useState<string>('all');
+  const [heatmapData, setHeatmapData] = useState<any | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Login handler
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setLoginError(null);
+      const res = await apiService.adminLogin(username, password);
+      localStorage.setItem('admin_token', res.access_token);
+      setToken(res.access_token);
+      setMustChangePw(res.must_change_password);
+      if (res.must_change_password) {
+        setCurrentTab('security');
+      }
+    } catch (err: any) {
+      setLoginError(err?.message || 'Giriş başarısız.');
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('admin_token');
+    setToken(null);
+    setSessions([]);
+    setVideos([]);
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    try {
+      setPwMsg(null);
+      await apiService.adminChangePassword(token, oldPw, newPw);
+      setPwMsg({ type: 'ok', text: 'Şifreniz başarıyla güncellendi!' });
+      setMustChangePw(false);
+      setOldPw('');
+      setNewPw('');
+    } catch (err: any) {
+      setPwMsg({ type: 'err', text: err?.message || 'Şifre güncellenemedi.' });
+    }
+  };
+
+  // Oturumları yükle
+  const loadSessions = async () => {
+    if (!token) return;
+    try {
+      setLoadingSessions(true);
+      const data = await apiService.getAdminSessions(token, {
+        gender: filterGender || undefined,
+        quality: filterQuality || undefined,
+      });
+      setSessions(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingSessions(false);
+    }
+  };
+
+  // Videoları yükle
+  const loadVideos = async () => {
+    if (!token) return;
+    try {
+      const data = await apiService.getAdminVideos(token);
+      setVideos(data);
+      if (data.length > 0 && !selectedHeatmapVid) {
+        setSelectedHeatmapVid(data[0].id);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  useEffect(() => {
+    if (token) {
+      loadSessions();
+      loadVideos();
+    }
+  }, [token, filterGender, filterQuality]);
+
+  // Isı Haritası Yükleme ve Canvas'a Çizim
+  useEffect(() => {
+    if (!token || !selectedHeatmapVid || currentTab !== 'heatmap') return;
+
+    let active = true;
+    async function fetchHeatmap() {
+      try {
+        const res = await apiService.getHeatmapData(token!, selectedHeatmapVid, heatmapGender);
+        if (active) {
+          setHeatmapData(res);
+          renderHeatmapCanvas(res.points);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    fetchHeatmap();
+    return () => {
+      active = false;
+    };
+  }, [token, selectedHeatmapVid, heatmapGender, currentTab]);
+
+  const renderHeatmapCanvas = (points: { x: number; y: number }[]) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // Arka planı temizle
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Koyu video arkaplan simülasyonu
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Izgara çizgileri
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += 80) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, canvas.height);
+      ctx.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += 80) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(canvas.width, y);
+      ctx.stroke();
+    }
+
+    // Fiksasyon / Bakış Yoğunluğu Çizimi (Radial Gradient)
+    points.forEach((pt) => {
+      const px = pt.x * canvas.width;
+      const py = pt.y * canvas.height;
+
+      const radGrad = ctx.createRadialGradient(px, py, 4, px, py, 35);
+      radGrad.addColorStop(0, 'rgba(239, 68, 68, 0.45)'); // Kırmızı
+      radGrad.addColorStop(0.5, 'rgba(234, 179, 8, 0.25)'); // Sarı
+      radGrad.addColorStop(1, 'rgba(59, 130, 246, 0.0)'); // Mavi/Saydam
+
+      ctx.fillStyle = radGrad;
+      ctx.beginPath();
+      ctx.arc(px, py, 35, 0, 2 * Math.PI);
+      ctx.fill();
+    });
+  };
+
+  const handleDownloadHeatmap = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const link = document.createElement('a');
+    link.download = `heatmap-${selectedHeatmapVid}-${heatmapGender}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+
+  const handleUpdateQuality = async (sessionId: string, newQuality: string) => {
+    if (!token) return;
+    try {
+      await apiService.updateSessionQuality(token, sessionId, newQuality);
+      loadSessions();
+    } catch (err: any) {
+      alert(err?.message || 'Güncellenemedi');
+    }
+  };
+
+  const handleDeleteSession = async (sessionId: string, participantCode: string) => {
+    if (!token) return;
+    if (confirm(`${participantCode} kodlu katılımcının tüm verileri kalıcı olarak silinecektir. Onaylıyor musunuz?`)) {
+      try {
+        await apiService.deleteSession(token, sessionId);
+        loadSessions();
+      } catch (err: any) {
+        alert(err?.message || 'Silinemedi');
+      }
+    }
+  };
+
+  const handleAddVideo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    try {
+      await apiService.addAdminVideo(token, {
+        title: newVidTitle,
+        sector: newVidSector,
+        filename: newVidFilename,
+        duration_seconds: Number(newVidDuration),
+      });
+      setShowAddVidModal(false);
+      setNewVidTitle('');
+      setNewVidFilename('');
+      loadVideos();
+    } catch (err: any) {
+      alert(err?.message || 'Video eklenemedi');
+    }
+  };
+
+  // 1. Giriş Yapılmamışsa Login Formu
+  if (!token) {
+    return (
+      <div className="max-w-md w-full mx-auto bg-slate-800/95 border border-slate-700/80 rounded-2xl p-8 shadow-2xl space-y-6">
+        <div className="text-center space-y-2">
+          <div className="p-3 bg-indigo-500/10 text-indigo-400 rounded-2xl inline-flex">
+            <KeyRound className="w-8 h-8" />
+          </div>
+          <h2 className="text-2xl font-bold text-white">Araştırmacı Yönetim Paneli</h2>
+          <p className="text-xs text-slate-400">Veri inceleme, ısı haritaları ve dışa aktarım</p>
+        </div>
+
+        <form onSubmit={handleLogin} className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
+              Kullanıcı Adı
+            </label>
+            <input
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm focus:ring-2 focus:ring-indigo-500"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
+              Parola
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Varsayılan: admin123"
+              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm focus:ring-2 focus:ring-indigo-500"
+              required
+            />
+          </div>
+
+          {loginError && (
+            <div className="p-3 bg-rose-500/10 border border-rose-500/20 text-rose-300 rounded-xl text-xs flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+              <span>{loginError}</span>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl transition cursor-pointer"
+          >
+            Yönetici Girişi
+          </button>
+        </form>
+
+        <div className="border-t border-slate-700 pt-4 text-center">
+          <button
+            onClick={onBackToExperiment}
+            className="text-xs text-indigo-400 hover:underline cursor-pointer"
+          >
+            ← Katılımcı Deney Arayüzüne Geri Dön
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. Giriş Yapılmış Yönetim Arayüzü
+  return (
+    <div className="max-w-7xl w-full mx-auto space-y-6">
+      {/* Üst Bar */}
+      <header className="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 bg-indigo-500/10 text-indigo-400 rounded-xl">
+            <LayoutDashboard className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-lg font-bold text-white">Araştırmacı Yönetim & Analiz Paneli</h1>
+            <p className="text-xs text-slate-400">Akademik Eye-Tracking Veri Yönetimi</p>
+          </div>
+        </div>
+
+        {mustChangePw && (
+          <div className="bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs px-3 py-1.5 rounded-lg flex items-center gap-2 animate-pulse">
+            <AlertTriangle className="w-4 h-4" />
+            <span>İlk giriş: Lütfen güvenliğiniz için şifrenizi güncelleyin!</span>
+          </div>
+        )}
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={onBackToExperiment}
+            className="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs rounded-xl font-medium transition cursor-pointer"
+          >
+            Katılımcı Ekranı
+          </button>
+          <button
+            onClick={handleLogout}
+            className="px-3.5 py-2 bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs rounded-xl font-medium transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Çıkış Yap</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Sekme Menüsü */}
+      <nav className="flex flex-wrap gap-2 border-b border-slate-700 pb-3">
+        {[
+          { id: 'sessions', label: 'Katılımcı Oturumları', icon: Users },
+          { id: 'videos', label: 'Video & Deney Yönetimi', icon: Video },
+          { id: 'heatmap', label: 'Isı Haritası Görselleştirme', icon: Flame },
+          { id: 'export', label: 'CSV Veri İndirme', icon: Download },
+          { id: 'security', label: 'Güvenlik & Şifre', icon: KeyRound },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = currentTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setCurrentTab(tab.id as any)}
+              className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition cursor-pointer ${
+                active
+                  ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
+                  : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* SEKME 1: KATILIMCI OTURUMLARI */}
+      {currentTab === 'sessions' && (
+        <div className="bg-slate-800/95 border border-slate-700 rounded-2xl p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <Users className="w-5 h-5 text-indigo-400" />
+              <span>Oturum Listesi ({sessions.length})</span>
+            </h2>
+
+            {/* Filtreler */}
+            <div className="flex items-center gap-3">
+              <select
+                value={filterGender}
+                onChange={(e) => setFilterGender(e.target.value)}
+                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white"
+              >
+                <option value="">Tüm Cinsiyetler</option>
+                <option value="kadin">Kadın</option>
+                <option value="erkek">Erkek</option>
+                <option value="diger">Diğer</option>
+              </select>
+
+              <select
+                value={filterQuality}
+                onChange={(e) => setFilterQuality(e.target.value)}
+                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white"
+              >
+                <option value="">Tüm Kaliteler</option>
+                <option value="gecerli">Geçerli</option>
+                <option value="inceleme_gerekli">İnceleme Gerekli</option>
+                <option value="gecersiz">Geçersiz</option>
+              </select>
+
+              <button
+                onClick={loadSessions}
+                className="p-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-slate-300 transition cursor-pointer"
+                title="Yenile"
+              >
+                <RefreshCw className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-slate-700 text-slate-400 uppercase tracking-wider">
+                  <th className="py-3 px-3">Katılımcı Kodu</th>
+                  <th className="py-3 px-3">Cinsiyet</th>
+                  <th className="py-3 px-3">Yaş</th>
+                  <th className="py-3 px-3">Kalibrasyon</th>
+                  <th className="py-3 px-3">Durum</th>
+                  <th className="py-3 px-3">Kalite Etiketi</th>
+                  <th className="py-3 px-3">İşlemler</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-700/60 text-slate-200">
+                {sessions.map((s) => (
+                  <tr key={s.session_id} className="hover:bg-slate-750/50 transition">
+                    <td className="py-3 px-3 font-mono font-bold text-indigo-300">
+                      {s.participant_code}
+                    </td>
+                    <td className="py-3 px-3 capitalize">{s.gender_declaration}</td>
+                    <td className="py-3 px-3">{s.age_group}</td>
+                    <td className="py-3 px-3 font-semibold">
+                      %{s.calibration_score ? s.calibration_score.toFixed(1) : '-'} (
+                      <span className="capitalize">{s.calibration_quality || '-'}</span>)
+                    </td>
+                    <td className="py-3 px-3">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                          s.status === 'completed'
+                            ? 'bg-emerald-500/10 text-emerald-400'
+                            : 'bg-amber-500/10 text-amber-400'
+                        }`}
+                      >
+                        {s.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3">
+                      <select
+                        value={s.quality_status}
+                        onChange={(e) => handleUpdateQuality(s.session_id, e.target.value)}
+                        className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white"
+                      >
+                        <option value="gecerli">Veri Geçerli</option>
+                        <option value="inceleme_gerekli">İnceleme Gerekli</option>
+                        <option value="gecersiz">Geçersiz</option>
+                      </select>
+                    </td>
+                    <td className="py-3 px-3">
+                      <button
+                        onClick={() => handleDeleteSession(s.session_id, s.participant_code)}
+                        className="p-1.5 text-rose-400 hover:bg-rose-500/10 rounded-lg transition cursor-pointer"
+                        title="Veriyi Sil"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {sessions.length === 0 && !loadingSessions && (
+                  <tr>
+                    <td colSpan={7} className="text-center py-8 text-slate-400">
+                      Henüz kayıtlı oturum bulunamadı.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* SEKME 2: VİDEO YÖNETİMİ */}
+      {currentTab === 'videos' && (
+        <div className="bg-slate-800/95 border border-slate-700 rounded-2xl p-6 space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <Video className="w-5 h-5 text-indigo-400" />
+              <span>Deney Videoları ({videos.length})</span>
+            </h2>
+            <button
+              onClick={() => setShowAddVidModal(true)}
+              className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Yeni Video Ekle</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {videos.map((v) => (
+              <div
+                key={v.id}
+                className="bg-slate-900/60 border border-slate-700/60 p-4 rounded-xl space-y-2"
+              >
+                <div className="flex justify-between items-start">
+                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 bg-indigo-500/10 text-indigo-400 rounded">
+                    {v.sector}
+                  </span>
+                  <span className="text-xs text-slate-400">~{v.duration_seconds} sn</span>
+                </div>
+                <h3 className="text-sm font-bold text-white">{v.title}</h3>
+                <p className="text-xs font-mono text-slate-400 truncate">{v.filename}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Video Ekleme Modalı */}
+          {showAddVidModal && (
+            <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+              <div className="bg-slate-800 border border-slate-700 max-w-md w-full p-6 rounded-2xl space-y-4">
+                <h3 className="text-base font-bold text-white">Yeni Reklam Videosu Tanımla</h3>
+                <form onSubmit={handleAddVideo} className="space-y-3">
+                  <div>
+                    <label className="block text-xs text-slate-300 mb-1">Reklam Başlığı</label>
+                    <input
+                      type="text"
+                      value={newVidTitle}
+                      onChange={(e) => setNewVidTitle(e.target.value)}
+                      placeholder="Örn: Otomobil Güvenlik Reklamı"
+                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-300 mb-1">Sektör</label>
+                    <input
+                      type="text"
+                      value={newVidSector}
+                      onChange={(e) => setNewVidSector(e.target.value)}
+                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-300 mb-1">Dosya Adı</label>
+                    <input
+                      type="text"
+                      value={newVidFilename}
+                      onChange={(e) => setNewVidFilename(e.target.value)}
+                      placeholder="video_01.mp4"
+                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-300 mb-1">Süre (saniye)</label>
+                    <input
+                      type="number"
+                      value={newVidDuration}
+                      onChange={(e) => setNewVidDuration(Number(e.target.value))}
+                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs"
+                      required
+                    />
+                  </div>
+                  <div className="flex gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddVidModal(false)}
+                      className="flex-1 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs font-semibold text-slate-200 cursor-pointer"
+                    >
+                      İptal
+                    </button>
+                    <button
+                      type="submit"
+                      className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-xs font-semibold text-white cursor-pointer"
+                    >
+                      Kaydet
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* SEKME 3: ISI HARİTASI GÖRSELLEŞTİRME */}
+      {currentTab === 'heatmap' && (
+        <div className="bg-slate-800/95 border border-slate-700 rounded-2xl p-6 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <Flame className="w-5 h-5 text-indigo-400" />
+              <span>Fiksasyon Isı Haritası & Demografik Karşılaştırma</span>
+            </h2>
+
+            <div className="flex items-center gap-3">
+              <select
+                value={selectedHeatmapVid}
+                onChange={(e) => setSelectedHeatmapVid(e.target.value)}
+                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white"
+              >
+                {videos.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.title} ({v.sector})
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={heatmapGender}
+                onChange={(e) => setHeatmapGender(e.target.value)}
+                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white"
+              >
+                <option value="all">Tüm Katılımcılar</option>
+                <option value="kadin">Kadın Katılımcılar</option>
+                <option value="erkek">Erkek Katılımcılar</option>
+              </select>
+
+              <button
+                onClick={handleDownloadHeatmap}
+                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>PNG İndir</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Metrik Özet Kartları */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
+              <span className="text-xs text-slate-400">İncelenen Bakış Noktası Sayısı</span>
+              <div className="text-2xl font-bold text-indigo-400 mt-1">
+                {heatmapData?.sample_count || 0}
+              </div>
+            </div>
+            <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
+              <span className="text-xs text-slate-400">Ortalama Göreli Pupil İndeksi</span>
+              <div className="text-2xl font-bold text-emerald-400 mt-1">
+                {heatmapData?.average_pupil_index || 1.0}
+              </div>
+            </div>
+            <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
+              <span className="text-xs text-slate-400">Demografik Filtre Grubu</span>
+              <div className="text-2xl font-bold text-amber-400 mt-1 capitalize">
+                {heatmapGender === 'all' ? 'Tümü' : heatmapGender}
+              </div>
+            </div>
+          </div>
+
+          {/* Isı Haritası Canvas */}
+          <div className="relative bg-slate-950 rounded-2xl overflow-hidden border border-slate-700 flex justify-center p-4">
+            <canvas
+              ref={canvasRef}
+              width={960}
+              height={540}
+              className="max-w-full h-auto rounded-xl shadow-2xl"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* SEKME 4: CSV İNDİRME */}
+      {currentTab === 'export' && (
+        <div className="bg-slate-800/95 border border-slate-700 rounded-2xl p-6 space-y-4">
+          <div className="space-y-1">
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <Download className="w-5 h-5 text-indigo-400" />
+              <span>Akademik CSV Veri İhraç Modülü</span>
+            </h2>
+            <p className="text-xs text-slate-400">
+              İstatistiksel analiz (SPSS, R, Python) için 7 temel araştırma CSV dosyasını ve veri sözlüğünü indirin.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            {[
+              {
+                id: 'participant_sessions',
+                title: 'participant_sessions.csv',
+                desc: 'Katılımcı demografisi, cihaz bilgileri, kalibrasyon skorları ve oturum durumları.',
+              },
+              {
+                id: 'trial_level_features',
+                title: 'trial_level_features.csv',
+                desc: 'Deneme düzeyinde fiksasyon süresi, sakkad hızı, kırpma sayısı ve pupil değişim metrikleri.',
+              },
+              {
+                id: 'gaze_samples',
+                title: 'gaze_samples.csv',
+                desc: 'Zaman serisi ham bakış koordinatları (X, Y), güven skoru ve göz açıklığı.',
+              },
+              {
+                id: 'fixations',
+                title: 'fixations.csv',
+                desc: 'I-DT algoritmasıyla hesaplanmış fiksasyon merkezleri, başlangıç/bitiş ve süreleri.',
+              },
+              {
+                id: 'saccades',
+                title: 'saccades.csv',
+                desc: 'Fiksasyonlar arası hızlı göz hareketleri (genlik, mesafe ve hız).',
+              },
+              {
+                id: 'survey_responses',
+                title: 'survey_responses.csv',
+                desc: '5’li Likert ölçeğinde dikkat ve beğeni puanları, aşinalık ve mikro anket yanıtları.',
+              },
+              {
+                id: 'quality_report',
+                title: 'quality_report.csv',
+                desc: 'Yüz kaybı ve sekme odağı bozulmalarına ilişkin kalite olay günlükleri.',
+              },
+              {
+                id: 'data_dictionary',
+                title: 'data_dictionary.csv',
+                desc: 'Tüm tablolara ve değişkenlere ait açıklamalar ve veri tipleri kılavuzu.',
+              },
+            ].map((item) => (
+              <div
+                key={item.id}
+                className="bg-slate-900/50 border border-slate-700/60 p-4 rounded-xl flex items-center justify-between gap-4"
+              >
+                <div>
+                  <h3 className="text-sm font-bold font-mono text-indigo-300">{item.title}</h3>
+                  <p className="text-xs text-slate-400 mt-1">{item.desc}</p>
+                </div>
+                <a
+                  href={apiService.getExportUrl(token, item.id)}
+                  download={`${item.id}.csv`}
+                  className="px-3.5 py-2 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition flex-shrink-0"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>İndir</span>
+                </a>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* SEKME 5: GÜVENLİK VE ŞİFRE */}
+      {currentTab === 'security' && (
+        <div className="max-w-md bg-slate-800/95 border border-slate-700 rounded-2xl p-6 space-y-4">
+          <h2 className="text-base font-bold text-white flex items-center gap-2">
+            <KeyRound className="w-5 h-5 text-indigo-400" />
+            <span>Yönetici Şifre Değiştirme</span>
+          </h2>
+
+          <form onSubmit={handleChangePassword} className="space-y-4">
+            <div>
+              <label className="block text-xs text-slate-300 mb-1">Mevcut Şifre</label>
+              <input
+                type="password"
+                value={oldPw}
+                onChange={(e) => setOldPw(e.target.value)}
+                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-300 mb-1">Yeni Şifre (En az 6 karakter)</label>
+              <input
+                type="password"
+                value={newPw}
+                onChange={(e) => setNewPw(e.target.value)}
+                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs"
+                required
+              />
+            </div>
+
+            {pwMsg && (
+              <div
+                className={`p-3 rounded-lg text-xs flex items-center gap-2 ${
+                  pwMsg.type === 'ok'
+                    ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-300'
+                    : 'bg-rose-500/10 border border-rose-500/20 text-rose-300'
+                }`}
+              >
+                {pwMsg.type === 'ok' ? (
+                  <CheckCircle className="w-4 h-4" />
+                ) : (
+                  <AlertTriangle className="w-4 h-4" />
+                )}
+                <span>{pwMsg.text}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl text-xs cursor-pointer transition"
+            >
+              Şifreyi Güncelle
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};

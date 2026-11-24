@@ -97,6 +97,50 @@ def create_video(data: VideoCreate, db: Session = Depends(get_db), admin = Depen
     db.refresh(v)
     return v
 
+# --- Heatmap & Gaze Aggregation ---
+@router.get("/heatmap-data")
+def get_heatmap_data(
+    video_id: str,
+    gender: Optional[str] = None,
+    db: Session = Depends(get_db),
+    admin = Depends(get_current_admin)
+):
+    query = (
+        db.query(GazeSample)
+        .join(Trial, GazeSample.trial_id == Trial.id)
+        .join(DbSession, Trial.session_id == DbSession.id)
+        .join(Participant, DbSession.participant_id == Participant.id)
+        .filter(Trial.video_id == video_id)
+        .filter(GazeSample.face_detected == True)
+        .filter(GazeSample.gaze_confidence >= 0.5)
+    )
+
+    if gender:
+        query = query.filter(Participant.gender_declaration == gender)
+
+    samples = query.limit(5000).all()
+    points = [
+        {
+            "x": round(s.gaze_x_normalized, 4),
+            "y": round(s.gaze_y_normalized, 4),
+            "video_timestamp_ms": s.video_timestamp_ms,
+            "pupil_index": round(s.relative_pupil_index, 3),
+        }
+        for s in samples
+    ]
+
+    # Metrics summary
+    total_samples = len(points)
+    avg_pupil = sum(p["pupil_index"] for p in points) / total_samples if total_samples > 0 else 1.0
+
+    return {
+        "video_id": video_id,
+        "gender_filter": gender or "all",
+        "sample_count": total_samples,
+        "average_pupil_index": round(avg_pupil, 3),
+        "points": points,
+    }
+
 # --- CSV Export Engine ---
 @router.get("/export/{report_type}")
 def export_csv(
@@ -122,6 +166,24 @@ def export_csv(
                 s.created_at, s.completed_at
             ])
 
+    elif report_type == "trial_level_features":
+        writer.writerow([
+            "feature_id", "trial_id", "session_id", "participant_code", "video_id", "video_title", "sector",
+            "total_fixation_duration_ms", "mean_fixation_duration_ms", "fixation_count",
+            "mean_saccade_amplitude_px", "mean_saccade_velocity", "blink_count", "blink_rate_per_min",
+            "mean_pupil_index", "gaze_entropy", "created_at"
+        ])
+        for df in db.query(DerivedFeature).join(Trial).all():
+            t = df.trial
+            s = t.session
+            v = t.video
+            writer.writerow([
+                df.id, df.trial_id, s.id, s.participant.participant_code, v.id, v.title, v.sector,
+                df.total_fixation_duration_ms, df.mean_fixation_duration_ms, df.fixation_count,
+                df.mean_saccade_amplitude_px, df.mean_saccade_velocity, df.blink_count, df.blink_rate_per_min,
+                df.mean_pupil_index, df.gaze_entropy, df.created_at
+            ])
+
     elif report_type == "survey_responses":
         writer.writerow([
             "survey_id", "trial_id", "session_id", "participant_code", "video_id", "video_title", "sector",
@@ -145,19 +207,66 @@ def export_csv(
                 qe.id, qe.session_id, qe.trial_id, qe.event_type, qe.timestamp_ms, qe.details, qe.created_at
             ])
 
+    elif report_type == "fixations":
+        writer.writerow([
+            "fixation_id", "trial_id", "session_id", "participant_code", "video_id",
+            "start_time_ms", "end_time_ms", "duration_ms", "center_x_px", "center_y_px",
+            "center_x_normalized", "center_y_normalized", "dispersion"
+        ])
+        for fix in db.query(Fixation).join(Trial).all():
+            t = fix.trial
+            s = t.session
+            writer.writerow([
+                fix.id, fix.trial_id, s.id, s.participant.participant_code, t.video_id,
+                fix.start_time_ms, fix.end_time_ms, fix.duration_ms, fix.center_x_px, fix.center_y_px,
+                fix.center_x_normalized, fix.center_y_normalized, fix.dispersion
+            ])
+
+    elif report_type == "saccades":
+        writer.writerow([
+            "saccade_id", "trial_id", "session_id", "participant_code", "video_id",
+            "start_time_ms", "end_time_ms", "duration_ms", "start_x", "start_y", "end_x", "end_y",
+            "distance_px", "distance_normalized", "estimated_velocity"
+        ])
+        for sac in db.query(Saccade).join(Trial).all():
+            t = sac.trial
+            s = t.session
+            writer.writerow([
+                sac.id, sac.trial_id, s.id, s.participant.participant_code, t.video_id,
+                sac.start_time_ms, sac.end_time_ms, sac.duration_ms, sac.start_x, sac.start_y,
+                sac.end_x, sac.end_y, sac.distance_px, sac.distance_normalized, sac.estimated_velocity
+            ])
+
     elif report_type == "gaze_samples":
         writer.writerow([
             "sample_id", "trial_id", "timestamp_ms", "video_timestamp_ms",
             "gaze_x_px", "gaze_y_px", "gaze_x_normalized", "gaze_y_normalized",
             "gaze_confidence", "face_detected", "blink_event", "relative_pupil_index"
         ])
-        # Stream first 10,000 for quick export test
-        for gs in db.query(GazeSample).limit(10000).all():
+        for gs in db.query(GazeSample).limit(20000).all():
             writer.writerow([
                 gs.id, gs.trial_id, gs.timestamp_ms, gs.video_timestamp_ms,
                 gs.gaze_x_px, gs.gaze_y_px, gs.gaze_x_normalized, gs.gaze_y_normalized,
                 gs.gaze_confidence, gs.face_detected, gs.blink_event, gs.relative_pupil_index
             ])
+
+    elif report_type == "data_dictionary":
+        writer.writerow(["file_name", "column_name", "type", "description"])
+        dictionary_rows = [
+            ("participant_sessions.csv", "session_id", "UUID", "Oturum benzersiz kimliği"),
+            ("participant_sessions.csv", "participant_code", "string", "Anonim katılımcı kodu (P-XXXXX)"),
+            ("participant_sessions.csv", "gender_declaration", "string", "Cinsiyet beyanı"),
+            ("participant_sessions.csv", "calibration_score", "float", "9-nokta kalibrasyon doğruluk yüzdesi"),
+            ("trial_level_features.csv", "mean_fixation_duration_ms", "float", "Ortalama fiksasyon süresi"),
+            ("trial_level_features.csv", "gaze_entropy", "float", "Bakış dağılım entropisi"),
+            ("gaze_samples.csv", "gaze_x_normalized", "float", "Ekran genişliğine normalize X koordinatı (0-1)"),
+            ("gaze_samples.csv", "gaze_y_normalized", "float", "Ekran yüksekliğine normalize Y koordinatı (0-1)"),
+            ("survey_responses.csv", "attention_rating", "integer", "5'li Likert dikkat derecesi (1-5)"),
+            ("survey_responses.csv", "liking_rating", "integer", "5'li Likert beğeni derecesi (1-5)"),
+            ("quality_report.csv", "event_type", "string", "Kalite bozulma türü (face_lost, tab_hidden vb.)"),
+        ]
+        for row in dictionary_rows:
+            writer.writerow(row)
     else:
         raise HTTPException(status_code=400, detail=f"Bilinmeyen rapor türü: {report_type}")
 

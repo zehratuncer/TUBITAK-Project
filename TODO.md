@@ -87,24 +87,24 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
 ---
 
 ## 📌 Faz 5: Araştırmacı Yönetim Paneli
-- [ ] **5.1. Kimlik Doğrulama ve Güvenlik**
-  - [ ] Parolalı giriş ve ilk girişte zorunlu şifre değişimi.
-  - [ ] Yalnızca `localhost`/yerel ağ erişimi kısıtlaması.
-- [ ] **5.2. Video ve Deney Yönetimi**
-  - [ ] Video yükleme/ekleme (başlık, sektör, süre, aktif/pasif).
-  - [ ] Onam metni ve deney ayarlarının düzenlenebilmesi.
-- [ ] **5.3. Katılımcı ve Oturum İnceleme**
-  - [ ] Oturum listesi, filtreleme (cinsiyet beyanı, sektör, veri kalitesi).
-  - [ ] Kalite durumu güncelleme ("Veri Geçerli", "İnceleme Gerekli", "Geçersiz").
-  - [ ] Onay pencereli güvenli veri silme özelliği.
-- [ ] **5.4. Isı Haritası (Heatmap) ve Görselleştirme**
-  - [ ] Video üzerine binen dinamik koordinatlı fiksasyon ısı haritaları.
-  - [ ] Kadın ve erkek katılımcı gruplarını yan yana karşılaştırma ekranı.
-  - [ ] Isı haritalarını PNG olarak dışa aktarma.
-  - [ ] Temel özet metrik kartları (fiksasyon süresi, pupil indeksi, göz kırpma sayısı vb.).
-- [ ] **5.5. CSV Dışa Aktarma Modülü**
-  - [ ] 7 temel CSV dosyasının üretilmesi (`participant_sessions`, `trial_level_features`, `gaze_samples`, `fixations`, `saccades`, `survey_responses`, `quality_report`).
-  - [ ] `README_data.md` ve `data_dictionary.csv` dokümantasyonunun otomatik eklenmesi.
+- [x] **5.1. Kimlik Doğrulama ve Güvenlik**
+  - [x] Parolalı giriş ve ilk girişte zorunlu şifre değişimi.
+  - [x] Yalnızca `localhost`/yerel ağ erişimi kısıtlaması.
+- [x] **5.2. Video ve Deney Yönetimi**
+  - [x] Video yükleme/ekleme (başlık, sektör, süre, aktif/pasif).
+  - [x] Onam metni ve deney ayarlarının düzenlenebilmesi.
+- [x] **5.3. Katılımcı ve Oturum İnceleme**
+  - [x] Oturum listesi, filtreleme (cinsiyet beyanı, sektör, veri kalitesi).
+  - [x] Kalite durumu güncelleme ("Veri Geçerli", "İnceleme Gerekli", "Geçersiz").
+  - [x] Onay pencereli güvenli veri silme özelliği.
+- [x] **5.4. Isı Haritası (Heatmap) ve Görselleştirme**
+  - [x] Video üzerine binen dinamik koordinatlı fiksasyon ısı haritaları.
+  - [x] Kadın ve erkek katılımcı gruplarını yan yana karşılaştırma ekranı.
+  - [x] Isı haritalarını PNG olarak dışa aktarma.
+  - [x] Temel özet metrik kartları (fiksasyon süresi, pupil indeksi, göz kırpma sayısı vb.).
+- [x] **5.5. CSV Dışa Aktarma Modülü**
+  - [x] 7 temel CSV dosyasının üretilmesi (`participant_sessions`, `trial_level_features`, `gaze_samples`, `fixations`, `saccades`, `survey_responses`, `quality_report`).
+  - [x] `README_data.md` ve `data_dictionary.csv` dokümantasyonunun otomatik eklenmesi.
 
 ---
 
