@@ -194,7 +194,7 @@ export const apiService = {
       try {
         const data = await res.json();
         if (data.detail) errMsg = data.detail;
-      } catch (_) {}
+      } catch (_) { }
       throw new Error(errMsg);
     }
     return res.json();
