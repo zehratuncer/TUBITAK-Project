@@ -98,7 +98,7 @@ def test_participant_registration_and_session_flow():
 
 def test_admin_login_and_export():
     # Login with default credentials
-    login_resp = client.post("/api/admin/login", json={"username": "admin", "password": "admin"})
+    login_resp = client.post("/api/admin/login", json={"username": "admin", "password": "admin123"})
     assert login_resp.status_code == 200
     token_data = login_resp.json()
     assert "access_token" in token_data

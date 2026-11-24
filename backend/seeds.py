@@ -8,7 +8,7 @@ def init_db_seeds(db: Session):
     admin = db.query(AdminUser).first()
     if not admin:
         default_user = os.getenv("DEFAULT_ADMIN_USERNAME", "admin")
-        default_pass = os.getenv("DEFAULT_ADMIN_PASSWORD", "admin")
+        default_pass = os.getenv("DEFAULT_ADMIN_PASSWORD", "admin123")
         admin = AdminUser(
             username=default_user,
             hashed_password=get_password_hash(default_pass),
@@ -16,6 +16,12 @@ def init_db_seeds(db: Session):
             must_change_password=True
         )
         db.add(admin)
+    else:
+        # Eğer admin kullanıcısının varsayılan şifresi 'admin' kalmışsa 'admin123' ile normalize et
+        from backend.auth import verify_password
+        if verify_password("admin", admin.hashed_password):
+            admin.hashed_password = get_password_hash("admin123")
+            admin.must_change_password = True
 
     # 2. Deney için 9 başlangıç reklam videosu
     video_count = db.query(Video).count()
