@@ -1,39 +1,169 @@
-import { Activity, ShieldCheck, Eye } from 'lucide-react'
+import { useState, useMemo } from 'react';
+import { EyeTrackingEngine } from './services/eyeTrackingEngine';
+import {
+  apiService,
+  type ParticipantResponse,
+  type SessionResponse,
+  type VideoTrialItem,
+  type SurveySubmitPayload,
+} from './services/apiService';
+import { ConsentScreen } from './components/ConsentScreen';
+import { CameraCheckScreen } from './components/CameraCheckScreen';
+import { CalibrationScreen } from './components/CalibrationScreen';
+import { VideoViewerScreen } from './components/VideoViewerScreen';
+import { SurveyScreen } from './components/SurveyScreen';
+import { CompletionScreen } from './components/CompletionScreen';
+
+type ExperimentStep =
+  | 'consent'
+  | 'camera_check'
+  | 'calibration'
+  | 'video_watch'
+  | 'survey'
+  | 'completed';
 
 function App() {
+  const engine = useMemo(() => new EyeTrackingEngine(), []);
+
+  const [step, setStep] = useState<ExperimentStep>('consent');
+  const [participant, setParticipant] = useState<ParticipantResponse | null>(null);
+  const [session, setSession] = useState<SessionResponse | null>(null);
+  const [videoStream, setVideoStream] = useState<MediaStream | null>(null);
+
+  // Video denemeleri listesi
+  const [trials, setTrials] = useState<VideoTrialItem[]>([]);
+  const [currentTrialIdx, setCurrentTrialIdx] = useState<number>(0);
+
+  // 1. Katılımcı kaydı ve Onam
+  const handleRegisterParticipant = async (gender: string, ageGroup: string) => {
+    return await apiService.registerParticipant({
+      gender_declaration: gender,
+      age_group: ageGroup,
+    });
+  };
+
+  const handleConsentComplete = async (data: {
+    participant: ParticipantResponse;
+    consent: boolean;
+  }) => {
+    setParticipant(data.participant);
+
+    // Oturum oluştur
+    const newSession = await apiService.createSession({
+      participant_id: data.participant.id,
+      consent_given: data.consent,
+      screen_width: window.innerWidth,
+      screen_height: window.innerHeight,
+      device_type: navigator.userAgent.includes('Mobile') ? 'mobile' : 'desktop',
+      browser_info: navigator.userAgent,
+    });
+    setSession(newSession);
+
+    // Kamera kontrol adımına geç
+    setStep('camera_check');
+  };
+
+  // 2. Kamera ve Yüz Hizalama Kontrolü Tamamlandı
+  const handleCameraReady = (stream: MediaStream) => {
+    setVideoStream(stream);
+    setStep('calibration');
+  };
+
+  // 3. Kalibrasyon Tamamlandı
+  const handleCalibrationComplete = async (score: number, quality: string) => {
+    if (!session) return;
+
+    await apiService.updateCalibration(session.id, score, quality);
+
+    // Aktif videoları çek (rastgele permütasyonlu)
+    const activeTrials = await apiService.getActiveVideos(session.id);
+    setTrials(activeTrials);
+    setCurrentTrialIdx(0);
+
+    setStep('video_watch');
+  };
+
+  // 4. Video Oynatımı Bitti -> Mikro Anket
+  const handleVideoEnded = () => {
+    setStep('survey');
+  };
+
+  // 5. Mikro Anket Gönderildi -> Sıradaki Video veya Deney Sonu
+  const handleSurveySubmit = async (payload: SurveySubmitPayload) => {
+    await apiService.submitSurvey(payload);
+
+    if (currentTrialIdx + 1 < trials.length) {
+      setCurrentTrialIdx((prev) => prev + 1);
+      setStep('video_watch');
+    } else {
+      // Tüm videolar tamamlandı
+      if (session) {
+        await apiService.completeSession(session.id);
+      }
+      setStep('completed');
+    }
+  };
+
+  // 6. Sıfırdan Yeni Oturum Başlatma
+  const handleRestart = () => {
+    if (videoStream) {
+      videoStream.getTracks().forEach((t) => t.stop());
+    }
+    setVideoStream(null);
+    setParticipant(null);
+    setSession(null);
+    setTrials([]);
+    setCurrentTrialIdx(0);
+    setStep('consent');
+  };
+
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col items-center justify-center p-6">
-      <div className="max-w-xl w-full bg-slate-800 border border-slate-700 rounded-2xl p-8 shadow-xl text-center space-y-6">
-        <div className="inline-flex p-4 bg-indigo-500/10 text-indigo-400 rounded-full mb-2">
-          <Eye className="w-12 h-12" />
-        </div>
-        <h1 className="text-3xl font-bold tracking-tight text-white">
-          Webcam Eye-Tracking Platformu
-        </h1>
-        <p className="text-slate-400 text-sm leading-relaxed">
-          Nöropazarlama video dikkat araştırması için güvenli, akademik ve yerel eye-tracking sistemi.
-        </p>
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-4">
+      {step === 'consent' && (
+        <ConsentScreen
+          onComplete={handleConsentComplete}
+          onRegister={handleRegisterParticipant}
+        />
+      )}
 
-        <div className="grid grid-cols-2 gap-4 pt-4 text-left">
-          <div className="bg-slate-700/50 p-4 rounded-xl border border-slate-600/50">
-            <div className="flex items-center gap-2 text-indigo-400 font-semibold mb-1">
-              <ShieldCheck className="w-5 h-5" />
-              <span>Etik & Gizlilik</span>
-            </div>
-            <p className="text-xs text-slate-400">Ham video kaydedilmez, sadece anonim sayısal koordinatlar işlenir.</p>
-          </div>
+      {step === 'camera_check' && (
+        <CameraCheckScreen engine={engine} onReady={handleCameraReady} />
+      )}
 
-          <div className="bg-slate-700/50 p-4 rounded-xl border border-slate-600/50">
-            <div className="flex items-center gap-2 text-emerald-400 font-semibold mb-1">
-              <Activity className="w-5 h-5" />
-              <span>Sistem Durumu</span>
-            </div>
-            <p className="text-xs text-slate-400">Faz 1 kurulumu aktif: Frontend + Tailwind + Backend iskeleti hazır.</p>
-          </div>
-        </div>
-      </div>
+      {step === 'calibration' && videoStream && (
+        <CalibrationScreen
+          engine={engine}
+          videoStream={videoStream}
+          onCalibrationComplete={handleCalibrationComplete}
+        />
+      )}
+
+      {step === 'video_watch' && videoStream && session && trials.length > 0 && (
+        <VideoViewerScreen
+          currentTrial={trials[currentTrialIdx]}
+          trialIndex={currentTrialIdx}
+          totalTrials={trials.length}
+          engine={engine}
+          videoStream={videoStream}
+          sessionId={session.id}
+          onVideoEnded={handleVideoEnded}
+        />
+      )}
+
+      {step === 'survey' && trials.length > 0 && (
+        <SurveyScreen
+          currentTrial={trials[currentTrialIdx]}
+          trialIndex={currentTrialIdx}
+          totalTrials={trials.length}
+          onSubmit={handleSurveySubmit}
+        />
+      )}
+
+      {step === 'completed' && (
+        <CompletionScreen participant={participant} onRestart={handleRestart} />
+      )}
     </div>
-  )
+  );
 }
 
-export default App
+export default App;

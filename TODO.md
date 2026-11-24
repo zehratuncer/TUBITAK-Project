@@ -61,28 +61,28 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
 ---
 
 ## 📌 Faz 4: Katılımcı Arayüzü ve Deney Akışı (Frontend)
-- [ ] **4.1. Onam ve Demografi Ekranı**
-  - [ ] Bilgilendirilmiş onam metni ve onay kutusu (ilerleme kilidi).
-  - [ ] Cinsiyet beyanı (kadın, erkek, belirtmek istemiyorum, diğer) ve yaş aralığı seçimi.
-  - [ ] Rastgele anonim katılımcı kimliği (`participant_id`) üretimi.
-- [ ] **4.2. Teknik Hazırlık ve Kamera Doğrulama**
-  - [ ] Webcam izin denetimi.
-  - [ ] Gerçek zamanlı konumlandırma yönlendirmeleri (yüz ortalama, tek yüz kontrolü, ışık durumu).
-  - [ ] Denetim listesi tamamlanmadan kalibrasyona geçişin engellenmesi.
-- [ ] **4.3. Kalibrasyon Deneyimi**
-  - [ ] Dikkat dağıtmayan, animasyonlu 9 noktalı kalibrasyon adımı.
-  - [ ] Kalite geri bildirimi ("İyi", "Orta", "Yetersiz").
-- [ ] **4.4. Reklam İzleme Protokolü**
-  - [ ] 9 reklam videosunun rastgele sırada (Latin Square / Random Permutation) oynatılması.
-  - [ ] Tam ekran izleme alanı; sarma ve kontrollerin gizlenmesi.
-  - [ ] Tarafsızlık ilkesi: Katılımcıya kesinlikle bakış imleci veya ısı haritası gösterilmemesi.
-  - [ ] Sekme odağı kaybı (`visibilitychange`) ve yüz kaybı tespiti; gerektiğinde deney duraklatma.
-- [ ] **4.5. Video Sonrası Mikro Anket**
-  - [ ] 5'li Likert ölçeğinde dikkat ve beğeni soruları.
-  - [ ] Reklam aşinalığı (Evet/Hayır/Emin değilim) ve teknik aksaklık sorusu.
-- [ ] **4.6. Tamamlama ve Teşekkür Ekranı**
-  - [ ] Anonim ID gösterimi ve araştırmacı iletişim bilgileri.
-  - [ ] "Verilerimin silinmesini talep etmek istiyorum" bilgilendirmesi.
+- [x] **4.1. Onam ve Demografi Ekranı**
+  - [x] Bilgilendirilmiş onam metni ve onay kutusu (ilerleme kilidi).
+  - [x] Cinsiyet beyanı (kadın, erkek, belirtmek istemiyorum, diğer) ve yaş aralığı seçimi.
+  - [x] Rastgele anonim katılımcı kimliği (`participant_id`) üretimi.
+- [x] **4.2. Teknik Hazırlık ve Kamera Doğrulama**
+  - [x] Webcam izin denetimi.
+  - [x] Gerçek zamanlı konumlandırma yönlendirmeleri (yüz ortalama, tek yüz kontrolü, ışık durumu).
+  - [x] Denetim listesi tamamlanmadan kalibrasyona geçişin engellenmesi.
+- [x] **4.3. Kalibrasyon Deneyimi**
+  - [x] Dikkat dağıtmayan, animasyonlu 9 noktalı kalibrasyon adımı.
+  - [x] Kalite geri bildirimi ("İyi", "Orta", "Yetersiz").
+- [x] **4.4. Reklam İzleme Protokolü**
+  - [x] 9 reklam videosunun rastgele sırada (Latin Square / Random Permutation) oynatılması.
+  - [x] Tam ekran izleme alanı; sarma ve kontrollerin gizlenmesi.
+  - [x] Tarafsızlık ilkesi: Katılımcıya kesinlikle bakış imleci veya ısı haritası gösterilmemesi.
+  - [x] Sekme odağı kaybı (`visibilitychange`) ve yüz kaybı tespiti; gerektiğinde deney duraklatma.
+- [x] **4.5. Video Sonrası Mikro Anket**
+  - [x] 5'li Likert ölçeğinde dikkat ve beğeni soruları.
+  - [x] Reklam aşinalığı (Evet/Hayır/Emin değilim) ve teknik aksaklık sorusu.
+- [x] **4.6. Tamamlama ve Teşekkür Ekranı**
+  - [x] Anonim ID gösterimi ve araştırmacı iletişim bilgileri.
+  - [x] "Verilerimin silinmesini talep etmek istiyorum" bilgilendirmesi.
 
 ---
 
