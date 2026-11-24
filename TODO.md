@@ -5,19 +5,19 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
 ---
 
 ## 📌 Faz 1: Proje Temeli, Mimari Tasarım ve Ortam Kurulumu
-- [ ] **1.1. Dizin Yapısının Kurulması**
-  - [ ] `backend/`: FastAPI uygulaması, veritabanı modelleri, analiz motoru.
-  - [ ] `frontend/`: React + TypeScript + Vite + Tailwind CSS uygulaması.
-  - [ ] `analysis/`: İstatistiksel ve makine öğrenimi modelleri için betikler.
-  - [ ] `scripts/`: Sentetik/demo veri üretimi ve tek komutla başlatma (run scriptleri).
-  - [ ] `data/`: SQLite veritabanı ve video depolama alanı.
-- [ ] **1.2. Backend Bağımlılıkları ve Yapılandırma**
-  - [ ] `requirements.txt` oluşturulması (`fastapi`, `uvicorn`, `sqlalchemy`, `pydantic`, `pandas`, `numpy`, `scipy`, `statsmodels`, `scikit-learn`, `pytest`).
-  - [ ] `.env.example` dosyasının hazırlanması (araştırmacı şifresi, gizli anahtarlar, portlar).
-- [ ] **1.3. Frontend Kurulumu ve UI Kütüphaneleri**
-  - [ ] Vite + React (TS) projesinin başlatılması.
-  - [ ] Tailwind CSS yapılandırması.
-  - [ ] İkonlar (Lucide-React) ve grafik kütüphanesi (Recharts / Plotly / Heatmap bileşenleri) entegrasyonu.
+- [x] **1.1. Dizin Yapısının Kurulması**
+  - [x] `backend/`: FastAPI uygulaması, veritabanı modelleri, analiz motoru.
+  - [x] `frontend/`: React + TypeScript + Vite + Tailwind CSS uygulaması.
+  - [x] `analysis/`: İstatistiksel ve makine öğrenimi modelleri için betikler.
+  - [x] `scripts/`: Sentetik/demo veri üretimi ve tek komutla başlatma (run scriptleri).
+  - [x] `data/`: SQLite veritabanı ve video depolama alanı.
+- [x] **1.2. Backend Bağımlılıkları ve Yapılandırma**
+  - [x] `requirements.txt` oluşturulması (`fastapi`, `uvicorn`, `sqlalchemy`, `pydantic`, `pandas`, `numpy`, `scipy`, `statsmodels`, `scikit-learn`, `pytest`).
+  - [x] `.env.example` dosyasının hazırlanması (araştırmacı şifresi, gizli anahtarlar, portlar).
+- [x] **1.3. Frontend Kurulumu ve UI Kütüphaneleri**
+  - [x] Vite + React (TS) projesinin başlatılması.
+  - [x] Tailwind CSS yapılandırması.
+  - [x] İkonlar (Lucide-React) ve grafik kütüphanesi (Recharts / Plotly / Heatmap bileşenleri) entegrasyonu.
   - [ ] MediaPipe kütüphanelerinin (`@mediapipe/tasks-vision` veya `@mediapipe/face_mesh`) eklenmesi.
 
 ---
