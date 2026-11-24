@@ -18,7 +18,7 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
   - [x] Vite + React (TS) projesinin başlatılması.
   - [x] Tailwind CSS yapılandırması.
   - [x] İkonlar (Lucide-React) ve grafik kütüphanesi (Recharts / Plotly / Heatmap bileşenleri) entegrasyonu.
-  - [ ] MediaPipe kütüphanelerinin (`@mediapipe/tasks-vision` veya `@mediapipe/face_mesh`) eklenmesi.
+  - [x] MediaPipe kütüphanelerinin (`@mediapipe/tasks-vision` veya `@mediapipe/face_mesh`) eklenmesi.
 
 ---
 
