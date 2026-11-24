@@ -109,19 +109,19 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
 ---
 
 ## 📌 Faz 6: Veri Analizi ve Makine Öğrenimi Modülü (`analysis/`)
-- [ ] **6.1. Veri Temizleme ve Kalite Filtreleme Pipeline'ı**
-  - [ ] Kalibrasyon < %80 ve geçerli örnek < %70 olan kayıtların filtrelenmesi.
-- [ ] **6.2. İstatistiksel Çıkarım Betikleri**
-  - [ ] Shapiro-Wilk normallik ve Levene varyans homojenliği testleri.
-  - [ ] Bağımsız örneklem t-testi, tek yönlü/iki yönlü ANOVA ve MANOVA.
-  - [ ] Cohen's d etki büyüklüğü hesaplamaları, p-değerleri ve güven aralıkları.
-- [ ] **6.3. Makine Öğrenimi ile Dikkat Sınıflandırması**
-  - [ ] Öz-bildirim dikkat puanından hedef etiket oluşturma (Düşük: 1-2, Orta: 3, Yüksek: 4-5).
-  - [ ] Veri sızıntısını önlemek için katılımcı bazlı bölünme (`GroupKFold` / `GroupShuffleSplit`).
-  - [ ] Random Forest ve SVM modelleri (`GridSearchCV` ile hiperparametre optimizasyonu).
-  - [ ] Metriklerin üretilmesi: Doğruluk, Macro F1, Confusion Matrix, Sınıflandırma Raporu.
-- [ ] **6.4. Raporlama**
-  - [ ] Analiz sonuçlarını içeren otomatik HTML ve CSV rapor çıktıları üretimi.
+- [x] **6.1. Veri Temizleme ve Kalite Filtreleme Pipeline'ı**
+  - [x] Kalibrasyon < %80 ve geçerli örnek < %70 olan kayıtların filtrelenmesi.
+- [x] **6.2. İstatistiksel Çıkarım Betikleri**
+  - [x] Shapiro-Wilk normallik ve Levene varyans homojenliği testleri.
+  - [x] Bağımsız örneklem t-testi, tek yönlü/iki yönlü ANOVA ve MANOVA.
+  - [x] Cohen's d etki büyüklüğü hesaplamaları, p-değerleri ve güven aralıkları.
+- [x] **6.3. Makine Öğrenimi ile Dikkat Sınıflandırması**
+  - [x] Öz-bildirim dikkat puanından hedef etiket oluşturma (Düşük: 1-2, Orta: 3, Yüksek: 4-5).
+  - [x] Veri sızıntısını önlemek için katılımcı bazlı bölünme (`GroupKFold` / `GroupShuffleSplit`).
+  - [x] Random Forest ve SVM modelleri (`GridSearchCV` ile hiperparametre optimizasyonu).
+  - [x] Metriklerin üretilmesi: Doğruluk, Macro F1, Confusion Matrix, Sınıflandırma Raporu.
+- [x] **6.4. Raporlama**
+  - [x] Analiz sonuçlarını içeren otomatik HTML ve CSV rapor çıktıları üretimi.
 
 ---
 

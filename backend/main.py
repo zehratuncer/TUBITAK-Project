@@ -5,7 +5,7 @@ import os
 from .database import engine, Base, SessionLocal
 from .models import *
 from .seeds import init_db_seeds
-from .routers import auth_router, experiment_router, admin_router
+from .routers import auth_router, experiment_router, admin_router, analysis_router
 
 # Initialize database schema
 Base.metadata.create_all(bind=engine)
@@ -37,6 +37,7 @@ app.add_middleware(
 app.include_router(auth_router.router)
 app.include_router(experiment_router.router)
 app.include_router(admin_router.router)
+app.include_router(analysis_router.router)
 
 @app.get("/")
 def read_root():
