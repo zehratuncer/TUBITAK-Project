@@ -5,7 +5,7 @@ from typing import Optional
 import os
 
 from backend.database import get_db
-from backend.auth import get_current_admin
+from backend.routers.auth_router import get_current_admin
 from backend.models import AdminUser
 from analysis.run_analysis import run_full_analysis, DEFAULT_OUTPUT_DIR
 

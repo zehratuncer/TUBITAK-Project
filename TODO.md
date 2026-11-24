@@ -126,14 +126,14 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
 ---
 
 ## 📌 Faz 7: Testler, Demo Veri ve Dokümantasyon
-- [ ] **7.1. Sentetik / Demo Veri Üreteci (`scripts/generate_mock_data.py`)**
-  - [ ] Gerçek kameraya ihtiyaç duymadan 64 katılımcılık gerçekçi göz izleme ve anket verisi üretimi.
-  - [ ] Tüm arayüz ve analiz modüllerinin doğrulanabilmesi.
-- [ ] **7.2. Otomatik Testler (Birim ve Entegrasyon Testleri)**
-  - [ ] I-DT fiksasyon algoritması doğrulaması.
-  - [ ] Sakkad hesaplamaları ve metrik doğrulaması.
-  - [ ] Veri kalite filtrelerinin testi.
-  - [ ] CSV dışa aktarma çıktılarının doğruluğu.
-- [ ] **7.3. Dokümantasyon ve Çalıştırma Betikleri**
-  - [ ] `run_app.bat` / PowerShell başlatma betikleri (Windows tek tıkla çalıştırma).
-  - [ ] Kapsamlı `README.md` (Kurulum, Mimari, Bilimsel Sınırlılıklar, Sorun Giderme).
+- [x] **7.1. Sentetik / Demo Veri Üreteci (`scripts/generate_mock_data.py`)**
+  - [x] Gerçek kameraya ihtiyaç duymadan 64 katılımcılık gerçekçi göz izleme ve anket verisi üretimi.
+  - [x] Tüm arayüz ve analiz modüllerinin doğrulanabilmesi.
+- [x] **7.2. Otomatik Testler (Birim ve Entegrasyon Testleri)**
+  - [x] I-DT fiksasyon algoritması doğrulaması.
+  - [x] Sakkad hesaplamaları ve metrik doğrulaması.
+  - [x] Veri kalite filtrelerinin testi.
+  - [x] CSV dışa aktarma çıktılarının doğruluğu.
+- [x] **7.3. Dokümantasyon ve Çalıştırma Betikleri**
+  - [x] `run_app.bat` / PowerShell başlatma betikleri (Windows tek tıkla çalıştırma).
+  - [x] Kapsamlı `README.md` (Kurulum, Mimari, Bilimsel Sınırlılıklar, Sorun Giderme).

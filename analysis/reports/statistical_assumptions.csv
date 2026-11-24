@@ -1,0 +1,11 @@
+﻿metric,n_kadin,n_erkek,shapiro_p_kadin,shapiro_normality_kadin,shapiro_p_erkek,shapiro_normality_erkek,levene_stat,levene_p,equal_variance
+total_fixations_count,277,237,0.0005,False,0.0002,False,0.24,0.6243,True
+avg_fixation_duration_ms,277,237,0.1059,True,0.0154,False,1.869,0.1722,True
+total_fixation_duration_ms,277,237,0.0,False,0.0,False,0.037,0.8474,True
+total_saccades_count,277,237,0.0005,False,0.0002,False,0.24,0.6243,True
+avg_saccade_velocity,277,237,0.5678,True,0.0225,False,0.674,0.4121,True
+avg_relative_pupil_index,277,237,0.0,False,0.0,False,0.035,0.8511,True
+pupil_variability,277,237,0.0,False,0.0,False,1.933,0.165,True
+blinks_per_minute,277,237,0.0,False,0.0,False,1.355,0.245,True
+screen_center_ratio,277,237,0.0,False,0.0,False,0.172,0.6784,True
+gaze_entropy,277,237,0.0,False,0.0,False,0.957,0.3284,True
