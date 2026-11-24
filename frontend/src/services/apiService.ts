@@ -189,7 +189,14 @@ export const apiService = {
       },
       body: JSON.stringify({ old_password: oldPassword, new_password: newPassword }),
     });
-    if (!res.ok) throw new Error('Şifre değiştirilemedi.');
+    if (!res.ok) {
+      let errMsg = 'Şifre değiştirilemedi.';
+      try {
+        const data = await res.json();
+        if (data.detail) errMsg = data.detail;
+      } catch (_) {}
+      throw new Error(errMsg);
+    }
     return res.json();
   },
 

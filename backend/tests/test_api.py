@@ -100,6 +100,24 @@ def test_admin_login_and_export():
     # Login with default credentials
     login_resp = client.post("/api/admin/login", json={"username": "admin", "password": "admin123"})
     assert login_resp.status_code == 200
+    token = login_resp.json()["access_token"]
+
+    # Test change password
+    change_resp = client.post(
+        "/api/admin/change-password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"old_password": "admin123", "new_password": "newadminpassword123"}
+    )
+    assert change_resp.status_code == 200
+    assert change_resp.json()["message"] == "Şifre başarıyla güncellendi."
+
+    # Revert back to admin123 for consistency
+    revert_resp = client.post(
+        "/api/admin/change-password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"old_password": "newadminpassword123", "new_password": "admin123"}
+    )
+    assert revert_resp.status_code == 200
     token_data = login_resp.json()
     assert "access_token" in token_data
     token = token_data["access_token"]
