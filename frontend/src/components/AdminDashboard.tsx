@@ -367,12 +367,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
         ].map((tab) => {
           const Icon = tab.icon;
           const active = currentTab === tab.id;
+          const locked = mustChangePw && tab.id !== 'security';
           return (
             <button
               key={tab.id}
-              onClick={() => setCurrentTab(tab.id as any)}
-              className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition cursor-pointer ${
-                active
+              disabled={locked}
+              onClick={() => {
+                if (!locked) setCurrentTab(tab.id as any);
+              }}
+              className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition ${
+                locked
+                  ? 'opacity-40 cursor-not-allowed bg-slate-800/50 text-slate-500'
+                  : active
                   ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
                   : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200'
               }`}

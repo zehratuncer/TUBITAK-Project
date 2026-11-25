@@ -100,9 +100,7 @@ export const ConsentScreen: React.FC<ConsentProps> = ({ onComplete, onRegister }
             >
               <option value="18-24">18 - 24</option>
               <option value="25-34">25 - 34</option>
-              <option value="35-44">35 - 44</option>
-              <option value="45-54">45 - 54</option>
-              <option value="55+">55 ve üzeri</option>
+              <option value="35-45">35 - 45</option>
             </select>
           </div>
         </div>

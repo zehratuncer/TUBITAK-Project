@@ -165,10 +165,10 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
   - [x] Göreli pupil indeksini göz açıklığından ayır; güvenilir bir iris/pupil oranı elde edilemiyorsa metriği devre dışı bırak ve raporda sınırlılığı belirt.
   - [x] Işık yeterliliği ve çoklu yüz kontrollerini gerçek ölçümlere dayandır.
 
-- [ ] **F5 - Deney protokolü ve güvenlik uyumu**
-  - [ ] Yaş grubu seçeneklerini yalnızca 18-45 aralığıyla sınırla.
-  - [ ] İlk girişte parola değişimini yalnızca uyarı değil, panel erişimi için zorunlu kıl.
-  - [ ] Tam API uçtan uca testinin takılma nedenini düzelt; katılımcı kaydı, veri kaydı, anket, tamamlanma ve yönetici dışa aktarımı tek akışta test et.
+- [x] **F5 - Deney protokolü ve güvenlik uyumu**
+  - [x] Yaş grubu seçeneklerini yalnızca 18-45 aralığıyla sınırla.
+  - [x] İlk girişte parola değişimini yalnızca uyarı değil, panel erişimi için zorunlu kıl.
+  - [x] Tam API uçtan uca testinin takılma nedenini düzelt; katılımcı kaydı, veri kaydı, anket, tamamlanma ve yönetici dışa aktarımı tek akışta test et.
 
 - [ ] **F6 - Gerçek video ve pilot test öncesi kabul kontrolü**
   - [ ] Boş/eksik video dosyasında demo zamanlayıcısına geçmek yerine deneyi başlatmayı engelle ve açık hata mesajı göster.
