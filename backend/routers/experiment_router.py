@@ -6,6 +6,7 @@ from datetime import datetime
 
 from backend.database import get_db
 from backend.models import Participant, Session as DbSession, Video, Trial, GazeSample, SurveyResponse, QualityEvent
+from backend.algorithms.trial_processor import process_trial_metrics
 from backend.schemas import (
     ParticipantCreate, ParticipantResponse,
     SessionCreate, SessionResponse, SessionUpdateCalibration,
@@ -176,6 +177,10 @@ def submit_survey(data: SurveyResponseCreate, db: Session = Depends(get_db)):
     db.add(resp)
     db.commit()
     db.refresh(resp)
+
+    # Deneme tamamlandı: Ham bakış verilerinden fiksasyon, sakkad ve türetilmiş öznitelikleri (derived_features) üret
+    process_trial_metrics(data.trial_id, db)
+
     return resp
 
 @router.post("/quality-event")
@@ -191,11 +196,28 @@ def log_quality_event(data: QualityEventCreate, db: Session = Depends(get_db)):
     db.commit()
     return {"status": "ok"}
 
+@router.post("/trial/{trial_id}/process-metrics")
+def trigger_process_trial_metrics(trial_id: str, db: Session = Depends(get_db)):
+    """
+    Her video denemesi tamamlandığında ham bakış örneklerinden
+    fiksasyon, sakkad ve derived_features üretilmesini tetikler.
+    """
+    derived = process_trial_metrics(trial_id, db)
+    if not derived:
+        raise HTTPException(status_code=404, detail="Deneme bulunamadı.")
+    return {"status": "ok", "trial_id": trial_id, "derived_feature_id": derived.id}
+
 @router.post("/session/{session_id}/complete")
 def complete_session(session_id: str, db: Session = Depends(get_db)):
     sess = db.query(DbSession).filter(DbSession.id == session_id).first()
     if not sess:
         raise HTTPException(status_code=404, detail="Oturum bulunamadı.")
+    
+    # Oturumdaki tüm denemelerin metriklerinin hesaplandığından emin ol
+    for tr in sess.trials:
+        if not tr.derived_features:
+            process_trial_metrics(tr.id, db)
+
     sess.status = "completed"
     sess.completed_at = datetime.utcnow()
     db.commit()

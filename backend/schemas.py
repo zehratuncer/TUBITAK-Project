@@ -100,6 +100,7 @@ class TrialResponse(BaseModel):
     presentation_order: int
     valid_samples_ratio: float
     is_valid: bool
+    exclusion_reason: Optional[str] = None
     created_at: datetime
 
     class Config:

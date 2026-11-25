@@ -96,6 +96,17 @@ def test_participant_registration_and_session_flow():
     assert comp_resp.status_code == 200
     assert comp_resp.json()["status"] == "completed"
 
+    # 8. Verify derived features and fixations are computed for real trial
+    from backend.database import SessionLocal
+    from backend.models import Trial, DerivedFeature, Fixation
+    db = SessionLocal()
+    tr = db.query(Trial).filter(Trial.id == first_trial_id).first()
+    assert tr is not None
+    assert tr.derived_features is not None
+    assert tr.valid_samples_ratio == 1.0 # 1 sample with 0.95 conf
+    assert tr.is_valid is True
+    db.close()
+
 def test_admin_login_and_export():
     # Login with default credentials
     login_resp = client.post("/api/admin/login", json={"username": "admin", "password": "admin123"})

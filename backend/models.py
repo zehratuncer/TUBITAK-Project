@@ -76,6 +76,7 @@ class Trial(Base):
     presentation_order = Column(Integer, nullable=False) # 1 to 9
     valid_samples_ratio = Column(Float, default=0.0)
     is_valid = Column(Boolean, default=True)
+    exclusion_reason = Column(String(255), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     session = relationship("Session", back_populates="trials")

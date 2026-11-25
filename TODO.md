@@ -144,10 +144,10 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
 
 > Bu görevler, gerçek reklam videoları eklenmeden ve katılımcı verisi toplamaya başlanmadan önce tamamlanmalıdır.
 
-- [ ] **F1 - Gerçek deney verisinden metrik üretimi**
-  - [ ] Her video denemesi tamamlandığında kaydedilen ham bakış örneklerinden fiksasyon ve sakkadları hesapla.
-  - [ ] `valid_samples_ratio`, kalite olayları ve tüm `derived_features` alanlarını gerçek oturum için kaydet.
-  - [ ] Kalite eşiği altında kalan denemeleri açıklanabilir dışlama nedenleriyle işaretle.
+- [x] **F1 - Gerçek deney verisinden metrik üretimi**
+  - [x] Her video denemesi tamamlandığında kaydedilen ham bakış örneklerinden fiksasyon ve sakkadları hesapla.
+  - [x] `valid_samples_ratio`, kalite olayları ve tüm `derived_features` alanlarını gerçek oturum için kaydet.
+  - [x] Kalite eşiği altında kalan denemeleri açıklanabilir dışlama nedenleriyle işaretle.
 
 - [ ] **F2 - CSV dışa aktarma düzeltmeleri**
   - [ ] `trial_level_features.csv` alan adlarını `DerivedFeature` veri modeliyle eşleştir.
