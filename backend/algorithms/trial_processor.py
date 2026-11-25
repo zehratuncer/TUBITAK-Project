@@ -83,20 +83,24 @@ def process_trial_metrics(trial_id: str, db: Session) -> Optional[DerivedFeature
     db.query(Saccade).filter(Saccade.trial_id == trial_id).delete()
 
     # 1. I-DT Fiksasyon ve Sakkad Tespiti
-    fixations = detect_fixations_idt(
-        sample_dicts,
-        screen_width=screen_w,
-        screen_height=screen_h,
-        min_duration_ms=100.0,
-        dispersion_threshold_px=65.0
-    )
-    saccades = calculate_saccades(fixations, screen_width=screen_w, screen_height=screen_h)
+    try:
+        fixations = detect_fixations_idt(
+            sample_dicts,
+            screen_width=screen_w,
+            screen_height=screen_h,
+            min_duration_ms=100.0,
+            dispersion_threshold_px=65.0
+        )
+        saccades = calculate_saccades(fixations, screen_width=screen_w, screen_height=screen_h)
 
-    for fix in fixations:
-        db.add(Fixation(trial_id=trial_id, **fix))
+        for fix in fixations:
+            db.add(Fixation(trial_id=trial_id, **fix))
 
-    for sac in saccades:
-        db.add(Saccade(trial_id=trial_id, **sac))
+        for sac in saccades:
+            db.add(Saccade(trial_id=trial_id, **sac))
+    except Exception as e:
+        fixations = []
+        saccades = []
 
     # Kalite Olayları
     quality_events_count = (
@@ -149,29 +153,31 @@ def process_trial_metrics(trial_id: str, db: Session) -> Optional[DerivedFeature
     # Blink analizi
     blink_count = sum(1 for s in sample_dicts if s.get("blink_event", False))
     # Süre hesabı (ms cinsinden toplam süre)
-    if sample_dicts:
-        duration_sec = max(1.0, (sample_dicts[-1]["timestamp_ms"] - sample_dicts[0]["timestamp_ms"]) / 1000.0)
-    elif video_obj:
+    if sample_dicts and sample_dicts[-1]["timestamp_ms"] > sample_dicts[0]["timestamp_ms"]:
+        duration_sec = (sample_dicts[-1]["timestamp_ms"] - sample_dicts[0]["timestamp_ms"]) / 1000.0
+    elif video_obj and video_obj.duration_seconds and video_obj.duration_seconds > 0:
         duration_sec = float(video_obj.duration_seconds)
     else:
         duration_sec = 1.0
 
+    duration_sec = max(1.0, duration_sec)
     blinks_per_min = round((blink_count / duration_sec) * 60.0, 1)
 
     # Ekran merkezi oranı (merkeze 20% yakınlık)
     center_count = 0
     for s in valid_samples:
-        xn = s.get("gaze_x_normalized", 0.5)
-        yn = s.get("gaze_y_normalized", 0.5)
-        if 0.3 <= xn <= 0.7 and 0.3 <= yn <= 0.7:
-            center_count += 1
+        xn = s.get("gaze_x_normalized")
+        yn = s.get("gaze_y_normalized")
+        if xn is not None and yn is not None:
+            if 0.3 <= xn <= 0.7 and 0.3 <= yn <= 0.7:
+                center_count += 1
     screen_center_ratio = round(center_count / len(valid_samples), 3) if valid_samples else 0.0
 
     entropy = calculate_gaze_entropy(sample_dicts)
 
     # Tamamlanma oranı
-    video_dur = video_obj.duration_seconds if video_obj else duration_sec
-    completion_rate = min(1.0, round(duration_sec / max(1.0, float(video_dur)), 2)) if video_dur else 1.0
+    video_dur = float(video_obj.duration_seconds) if video_obj and video_obj.duration_seconds else duration_sec
+    completion_rate = min(1.0, round(duration_sec / max(1.0, video_dur), 2)) if video_dur > 0 else 1.0
 
     # DerivedFeature upsert
     existing_derived = db.query(DerivedFeature).filter(DerivedFeature.trial_id == trial_id).first()

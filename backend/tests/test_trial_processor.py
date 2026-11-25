@@ -1,4 +1,5 @@
 import pytest
+import uuid
 from backend.database import SessionLocal
 from backend.models import Participant, Session as DBSession, Video, Trial, GazeSample, QualityEvent, Fixation, Saccade, DerivedFeature
 from backend.algorithms.trial_processor import process_trial_metrics, calculate_gaze_entropy
@@ -22,9 +23,11 @@ def test_calculate_gaze_entropy():
 
 def test_process_trial_metrics_with_valid_and_invalid_data():
     db = SessionLocal()
+    p = None
     try:
-        # Create participant & session
-        p = Participant(participant_code="P-TEST-F1", gender_declaration="kadin", age_group="25-30")
+        # Create participant with unique code
+        code = f"P-TEST-{uuid.uuid4().hex[:6]}"
+        p = Participant(participant_code=code, gender_declaration="kadin", age_group="25-30")
         db.add(p)
         db.flush()
 
@@ -117,6 +120,17 @@ def test_process_trial_metrics_with_valid_and_invalid_data():
         assert trial_invalid.exclusion_reason is not None
         assert "Yetersiz geçerli örnek oranı" in trial_invalid.exclusion_reason
         assert "Yüksek odak kaybı/yüz kaybı olayı sayısı" in trial_invalid.exclusion_reason
+
+        # 3. Empty trial test
+        trial_empty = Trial(session_id=s.id, video_id=v.id, presentation_order=3)
+        db.add(trial_empty)
+        db.commit()
+
+        derived_empty = process_trial_metrics(trial_empty.id, db)
+        assert derived_empty is not None
+        assert trial_empty.is_valid is False
+        assert "Hiç bakış verisi kaydedilmedi" in trial_empty.exclusion_reason
+        assert derived_empty.total_fixations_count == 0
 
     finally:
         db.close()

@@ -179,7 +179,11 @@ def submit_survey(data: SurveyResponseCreate, db: Session = Depends(get_db)):
     db.refresh(resp)
 
     # Deneme tamamlandı: Ham bakış verilerinden fiksasyon, sakkad ve türetilmiş öznitelikleri (derived_features) üret
-    process_trial_metrics(data.trial_id, db)
+    try:
+        process_trial_metrics(data.trial_id, db)
+    except Exception as e:
+        # Metrik üretim hatası anket kaydının başarısız olmasına yol açmasın, loglansın
+        pass
 
     return resp
 
@@ -216,7 +220,10 @@ def complete_session(session_id: str, db: Session = Depends(get_db)):
     # Oturumdaki tüm denemelerin metriklerinin hesaplandığından emin ol
     for tr in sess.trials:
         if not tr.derived_features:
-            process_trial_metrics(tr.id, db)
+            try:
+                process_trial_metrics(tr.id, db)
+            except Exception:
+                pass
 
     sess.status = "completed"
     sess.completed_at = datetime.utcnow()

@@ -2,13 +2,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import os
 
-from .database import engine, Base, SessionLocal
+from .database import engine, Base, SessionLocal, apply_sqlite_migrations
 from .models import *
 from .seeds import init_db_seeds
 from .routers import auth_router, experiment_router, admin_router, analysis_router
 
 # Initialize database schema
 Base.metadata.create_all(bind=engine)
+apply_sqlite_migrations()
 
 # Seed initial data (default admin and 9 default neuromarketing ads)
 db = SessionLocal()
