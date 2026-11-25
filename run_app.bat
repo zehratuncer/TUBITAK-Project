@@ -1,6 +1,7 @@
 @echo off
 chcp 65001 > nul
 setlocal enabledelayedexpansion
+cd /d "%~dp0"
 
 echo =======================================================================
 echo     Webcam Tabanli Eye-Tracking & Neuromarketing Arastirma Platformu
@@ -27,13 +28,11 @@ echo.
 
 :: 2. Backend Bagimlilik Kontrolu & Baslatma
 echo [BILGI] Backend servisi baslatiliyor (FastAPI, Port 8000)...
-start "Eye-Tracking Backend (FastAPI)" cmd /k "python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload"
+start "Eye-Tracking Backend (FastAPI)" /d "%~dp0" cmd /k "python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload"
 
 :: 3. Frontend Baslatma
 echo [BILGI] Frontend servisi baslatiliyor (Vite + React, Port 5173)...
-cd frontend
-start "Eye-Tracking Frontend (Vite)" cmd /k "npm run dev"
-cd ..
+start "Eye-Tracking Frontend (Vite)" /d "%~dp0frontend" cmd /k "npm run dev"
 
 echo.
 echo =======================================================================
