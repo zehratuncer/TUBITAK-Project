@@ -184,9 +184,7 @@ export const VideoViewerScreen: React.FC<VideoViewerProps> = ({
     onVideoEnded();
   };
 
-  // Video kaynağı yolu (data/videos dizini veya sentetik placeholder)
-  // Not: Eğer video dosyası yoksa HTML5 canvas / simüle video gösterimi de desteklenir
-  const videoSrc = `/data/videos/${currentTrial.filename}`;
+  const videoSrc = apiService.getVideoUrl(currentTrial.filename);
 
   return (
     <div
@@ -227,9 +225,8 @@ export const VideoViewerScreen: React.FC<VideoViewerProps> = ({
             src={videoSrc}
             onEnded={handleEnded}
             onError={() => {
-              // Video yüklenemezse 5 saniyelik sentetik izleme fallback'i
-              console.warn('Video dosyası bulunamadı, demo akışı için zamanlayıcı başlatılıyor.');
-              setTimeout(handleEnded, currentTrial.duration_seconds * 1000);
+              setIsPausedForQuality(true);
+              setQualityReason('Reklam videosu yüklenemedi. Lütfen araştırmacıya haber verin; bu deneme devam ettirilemez.');
             }}
             playsInline
             className="w-full h-full object-contain pointer-events-none"

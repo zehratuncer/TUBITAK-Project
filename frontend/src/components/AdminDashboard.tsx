@@ -42,6 +42,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
 
   // Videolar
   const [videos, setVideos] = useState<any[]>([]);
+  const [availableVideoFiles, setAvailableVideoFiles] = useState<{ filename: string; size_bytes: number }[]>([]);
   const [newVidTitle, setNewVidTitle] = useState('');
   const [newVidSector, setNewVidSector] = useState('Otomotiv');
   const [newVidFilename, setNewVidFilename] = useState('');
@@ -124,10 +125,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
     }
   };
 
+  const loadAvailableVideoFiles = async () => {
+    if (!token) return;
+    try {
+      setAvailableVideoFiles(await apiService.getAvailableVideoFiles(token));
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
     if (token) {
       loadSessions();
       loadVideos();
+      loadAvailableVideoFiles();
     }
   }, [token, filterGender, filterQuality]);
 
@@ -245,6 +256,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
       setNewVidTitle('');
       setNewVidFilename('');
       loadVideos();
+      loadAvailableVideoFiles();
     } catch (err: any) {
       alert(err?.message || 'Video eklenemedi');
     }
@@ -568,14 +580,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
                   </div>
                   <div>
                     <label className="block text-xs text-slate-300 mb-1">Dosya Adı</label>
-                    <input
-                      type="text"
+                    <select
                       value={newVidFilename}
                       onChange={(e) => setNewVidFilename(e.target.value)}
-                      placeholder="video_01.mp4"
                       className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs"
                       required
-                    />
+                    >
+                      <option value="">data/videos içinden bir video seçin</option>
+                      {availableVideoFiles.map((file) => (
+                        <option key={file.filename} value={file.filename}>{file.filename}</option>
+                      ))}
+                    </select>
+                    {availableVideoFiles.length === 0 && (
+                      <p className="mt-1 text-xs text-amber-300">Önce video dosyasını data/videos klasörüne koyun.</p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs text-slate-300 mb-1">Süre (saniye)</label>

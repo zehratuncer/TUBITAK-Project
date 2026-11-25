@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 import os
+from pathlib import Path
 
 from .database import engine, Base, SessionLocal, apply_sqlite_migrations
 from .models import *
@@ -39,6 +41,12 @@ app.include_router(auth_router.router)
 app.include_router(experiment_router.router)
 app.include_router(admin_router.router)
 app.include_router(analysis_router.router)
+
+# Reklam videoları yalnızca yerel uygulamada yayınlanır. Ham webcam görüntüsü
+# hiçbir zaman bu klasöre veya başka bir uç noktaya yazılmaz.
+VIDEO_DIR = Path(__file__).resolve().parent.parent / "data" / "videos"
+VIDEO_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/data/videos", StaticFiles(directory=VIDEO_DIR), name="experiment-videos")
 
 @app.get("/")
 def read_root():

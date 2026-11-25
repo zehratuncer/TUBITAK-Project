@@ -243,6 +243,14 @@ export const apiService = {
     return res.json();
   },
 
+  async getAvailableVideoFiles(token: string): Promise<{ filename: string; size_bytes: number }[]> {
+    const res = await fetch(`${API_BASE}/api/admin/video-files`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error(await readApiError(res, 'Video dosyaları alınamadı.'));
+    return res.json();
+  },
+
   async addAdminVideo(token: string, video: { title: string; sector: string; filename: string; duration_seconds: number }): Promise<any> {
     const res = await fetch(`${API_BASE}/api/admin/videos`, {
       method: 'POST',
@@ -252,8 +260,12 @@ export const apiService = {
       },
       body: JSON.stringify(video),
     });
-    if (!res.ok) throw new Error('Video eklenemedi.');
+    if (!res.ok) throw new Error(await readApiError(res, 'Video eklenemedi.'));
     return res.json();
+  },
+
+  getVideoUrl(filename: string): string {
+    return `${API_BASE}/data/videos/${encodeURIComponent(filename)}`;
   },
 
   async getHeatmapData(token: string, videoId: string, gender?: string): Promise<any> {
@@ -274,3 +286,12 @@ export const apiService = {
     return res.blob();
   },
 };
+
+async function readApiError(res: Response, fallback: string): Promise<string> {
+  try {
+    const body = await res.json();
+    return body.detail || fallback;
+  } catch {
+    return fallback;
+  }
+}

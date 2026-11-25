@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 import io
 import csv
+from pathlib import Path
 
 from backend.database import get_db
 from backend.models import (
@@ -14,6 +15,8 @@ from backend.schemas import VideoCreate, VideoResponse, SessionStatusUpdate
 from backend.routers.auth_router import get_current_admin
 
 router = APIRouter(prefix="/api/admin", tags=["Admin Operations"])
+VIDEO_DIR = Path(__file__).resolve().parents[2] / "data" / "videos"
+ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov"}
 
 @router.get("/sessions")
 def list_sessions(
@@ -89,9 +92,31 @@ def delete_session(
 def get_videos(db: Session = Depends(get_db), admin = Depends(get_current_admin)):
     return db.query(Video).order_by(Video.order_index).all()
 
+@router.get("/video-files")
+def get_video_files(admin = Depends(get_current_admin)):
+    """Lists only locally added, supported advertisement video files."""
+    VIDEO_DIR.mkdir(parents=True, exist_ok=True)
+    return [
+        {"filename": file.name, "size_bytes": file.stat().st_size}
+        for file in sorted(VIDEO_DIR.iterdir())
+        if file.is_file() and file.suffix.lower() in ALLOWED_VIDEO_EXTENSIONS
+    ]
+
 @router.post("/videos", response_model=VideoResponse)
 def create_video(data: VideoCreate, db: Session = Depends(get_db), admin = Depends(get_current_admin)):
-    v = Video(**data.dict())
+    safe_filename = Path(data.filename).name
+    if safe_filename != data.filename:
+        raise HTTPException(status_code=400, detail="Yalnızca video dosya adı girilebilir.")
+    if Path(safe_filename).suffix.lower() not in ALLOWED_VIDEO_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="Desteklenen video türleri: MP4, WebM ve MOV.")
+    if not (VIDEO_DIR / safe_filename).is_file():
+        raise HTTPException(status_code=400, detail="Seçilen video data/videos klasöründe bulunamadı.")
+    if not 15 <= data.duration_seconds <= 30:
+        raise HTTPException(status_code=400, detail="Deney videoları 15-30 saniye arasında olmalıdır.")
+    if db.query(Video).filter(Video.filename == safe_filename).first():
+        raise HTTPException(status_code=409, detail="Bu video zaten deney listesine eklenmiş.")
+
+    v = Video(**data.dict(), filename=safe_filename)
     db.add(v)
     db.commit()
     db.refresh(v)

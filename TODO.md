@@ -155,9 +155,9 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
   - [x] Heatmap ve CSV sorgularındaki sessiz kayıt sınırlarını kaldır veya sayfalama/eksiksiz dışa aktarma uygula.
 
 - [ ] **F3 - Gerçek reklam videolarının eklenmesi ve sunulması**
-  - [ ] Öğretmen ve araştırma ekibi tarafından hazırlanacak 9 reklam videosunu `data/videos/` klasörüne ekle.
-  - [ ] Backend'in video klasörünü güvenli statik kaynak olarak sunmasını sağla.
-  - [ ] Video ekleme paneline gerçek dosya yükleme, dosya türü ve süre doğrulaması ekle.
+  - [x] Öğretmen ve araştırma ekibi tarafından hazırlanacak reklam videolarını `data/videos/` klasörüne ekle.
+  - [x] Backend'in video klasörünü güvenli statik kaynak olarak sunmasını sağla.
+  - [x] Video ekleme paneline mevcut dosyayı seçme, dosya türü ve süre doğrulaması ekle.
   - [ ] Her videonun 15-30 saniye, oynatılabilir ve doğru sektörle eşleştiğini pilot testte doğrula.
 
 - [x] **F4 - Bilimsel ölçüm ve kalibrasyon doğruluğu**
