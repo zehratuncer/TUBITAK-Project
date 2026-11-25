@@ -118,7 +118,7 @@ def get_heatmap_data(
     if gender:
         query = query.filter(Participant.gender_declaration == gender)
 
-    samples = query.limit(5000).all()
+    samples = query.all()
     points = [
         {
             "x": round(s.gaze_x_normalized, 4),
@@ -169,9 +169,11 @@ def export_csv(
     elif report_type == "trial_level_features":
         writer.writerow([
             "feature_id", "trial_id", "session_id", "participant_code", "video_id", "video_title", "sector",
-            "total_fixation_duration_ms", "mean_fixation_duration_ms", "fixation_count",
-            "mean_saccade_amplitude_px", "mean_saccade_velocity", "blink_count", "blink_rate_per_min",
-            "mean_pupil_index", "gaze_entropy", "created_at"
+            "valid_sample_ratio", "total_fixations_count", "avg_fixation_duration_ms",
+            "median_fixation_duration_ms", "total_fixation_duration_ms", "total_saccades_count",
+            "avg_saccade_velocity", "avg_relative_pupil_index", "pupil_variability",
+            "blink_count", "blinks_per_minute", "screen_center_ratio", "gaze_entropy",
+            "video_completion_rate", "quality_events_count", "created_at"
         ])
         for df in db.query(DerivedFeature).join(Trial).all():
             t = df.trial
@@ -179,9 +181,11 @@ def export_csv(
             v = t.video
             writer.writerow([
                 df.id, df.trial_id, s.id, s.participant.participant_code, v.id, v.title, v.sector,
-                df.total_fixation_duration_ms, df.mean_fixation_duration_ms, df.fixation_count,
-                df.mean_saccade_amplitude_px, df.mean_saccade_velocity, df.blink_count, df.blink_rate_per_min,
-                df.mean_pupil_index, df.gaze_entropy, df.created_at
+                df.valid_sample_ratio, df.total_fixations_count, df.avg_fixation_duration_ms,
+                df.median_fixation_duration_ms, df.total_fixation_duration_ms, df.total_saccades_count,
+                df.avg_saccade_velocity, df.avg_relative_pupil_index, df.pupil_variability,
+                df.blink_count, df.blinks_per_minute, df.screen_center_ratio, df.gaze_entropy,
+                df.video_completion_rate, df.quality_events_count, df.created_at
             ])
 
     elif report_type == "survey_responses":
@@ -243,7 +247,7 @@ def export_csv(
             "gaze_x_px", "gaze_y_px", "gaze_x_normalized", "gaze_y_normalized",
             "gaze_confidence", "face_detected", "blink_event", "relative_pupil_index"
         ])
-        for gs in db.query(GazeSample).limit(20000).all():
+        for gs in db.query(GazeSample).all():
             writer.writerow([
                 gs.id, gs.trial_id, gs.timestamp_ms, gs.video_timestamp_ms,
                 gs.gaze_x_px, gs.gaze_y_px, gs.gaze_x_normalized, gs.gaze_y_normalized,
@@ -257,7 +261,7 @@ def export_csv(
             ("participant_sessions.csv", "participant_code", "string", "Anonim katılımcı kodu (P-XXXXX)"),
             ("participant_sessions.csv", "gender_declaration", "string", "Cinsiyet beyanı"),
             ("participant_sessions.csv", "calibration_score", "float", "9-nokta kalibrasyon doğruluk yüzdesi"),
-            ("trial_level_features.csv", "mean_fixation_duration_ms", "float", "Ortalama fiksasyon süresi"),
+            ("trial_level_features.csv", "avg_fixation_duration_ms", "float", "Ortalama fiksasyon süresi"),
             ("trial_level_features.csv", "gaze_entropy", "float", "Bakış dağılım entropisi"),
             ("gaze_samples.csv", "gaze_x_normalized", "float", "Ekran genişliğine normalize X koordinatı (0-1)"),
             ("gaze_samples.csv", "gaze_y_normalized", "float", "Ekran yüksekliğine normalize Y koordinatı (0-1)"),

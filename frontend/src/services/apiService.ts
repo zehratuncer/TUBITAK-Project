@@ -266,7 +266,11 @@ export const apiService = {
     return res.json();
   },
 
-  getExportUrl(_token: string, reportType: string): string {
-    return `${API_BASE}/api/admin/export/${reportType}`;
+  async downloadExportCsv(token: string, reportType: string): Promise<Blob> {
+    const res = await fetch(`${API_BASE}/api/admin/export/${reportType}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error('CSV dosyası indirilemedi.');
+    return res.blob();
   },
 };

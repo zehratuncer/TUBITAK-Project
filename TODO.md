@@ -149,10 +149,10 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
   - [x] `valid_samples_ratio`, kalite olayları ve tüm `derived_features` alanlarını gerçek oturum için kaydet.
   - [x] Kalite eşiği altında kalan denemeleri açıklanabilir dışlama nedenleriyle işaretle.
 
-- [ ] **F2 - CSV dışa aktarma düzeltmeleri**
-  - [ ] `trial_level_features.csv` alan adlarını `DerivedFeature` veri modeliyle eşleştir.
-  - [ ] Yönetici yetkilendirmesiyle CSV indirmeyi `fetch` ve Blob kullanarak çalışır hale getir.
-  - [ ] Heatmap ve CSV sorgularındaki sessiz kayıt sınırlarını kaldır veya sayfalama/eksiksiz dışa aktarma uygula.
+- [x] **F2 - CSV dışa aktarma düzeltmeleri**
+  - [x] `trial_level_features.csv` alan adlarını `DerivedFeature` veri modeliyle eşleştir.
+  - [x] Yönetici yetkilendirmesiyle CSV indirmeyi `fetch` ve Blob kullanarak çalışır hale getir.
+  - [x] Heatmap ve CSV sorgularındaki sessiz kayıt sınırlarını kaldır veya sayfalama/eksiksiz dışa aktarma uygula.
 
 - [ ] **F3 - Gerçek reklam videolarının eklenmesi ve sunulması**
   - [ ] Öğretmen ve araştırma ekibi tarafından hazırlanacak 9 reklam videosunu `data/videos/` klasörüne ekle.
