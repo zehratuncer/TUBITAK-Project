@@ -4,7 +4,7 @@ setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
 echo =======================================================================
-echo     Webcam Tabanli Eye-Tracking & Neuromarketing Arastirma Platformu
+echo     Webcam Tabanli Eye-Tracking ve Neuromarketing Arastirma Platformu
 echo =======================================================================
 echo.
 
