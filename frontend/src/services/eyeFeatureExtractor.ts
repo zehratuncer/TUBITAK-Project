@@ -30,18 +30,19 @@ export function calculateEAR(eyeLandmarks: NormalizedLandmark[]): number {
  */
 export function extractEyeFeatures(
   landmarks: NormalizedLandmark[][],
-  baselinePupilRatio: number = 0.28
+  _baselinePupilRatio: number = 0.28,
+  lightingSufficient: boolean = true
 ): EyeFeatureExtractionResult {
   if (!landmarks || landmarks.length === 0) {
     return {
       faceDetected: false,
       multipleFaces: false,
       isCentered: false,
-      lightingSufficient: true,
+      lightingSufficient,
       leftEyeOpenProb: 0,
       rightEyeOpenProb: 0,
       blinkEvent: true,
-      relativePupilIndex: 1.0,
+      relativePupilIndex: null,
       leftIrisCenter: { x: 0.5, y: 0.5 },
       rightIrisCenter: { x: 0.5, y: 0.5 },
       headPose: { pitch: 0, yaw: 0, roll: 0 },
@@ -84,9 +85,9 @@ export function extractEyeFeatures(
   const rightIrisRelX = (rightIris.x - rightEyePts[0].x) / rightEyeWidth;
   const rightIrisRelY = (rightIris.y - rightEyePts[1].y) / (rightEyeWidth * 0.5);
 
-  // Göreli pupil / iris oranı tahmini (webcam çözünürlüğünde normalize oran)
-  const currentRatio = (leftEAR + rightEAR) / 2.0 * 0.8;
-  const relativePupilIndex = baselinePupilRatio > 0 ? Number((currentRatio / baselinePupilRatio).toFixed(3)) : 1.0;
+  // Standart RGB webcam ve MediaPipe FaceLandmarker ile güvenilir pupil çapı ölçülemediği için
+  // gözbebeği metriği göz açıklığı (EAR) ile karıştırılmadan devre dışı bırakılır (null).
+  const relativePupilIndex: number | null = null;
 
   // Kafa poz tahminleri (Yaw, Pitch, Roll yaklaşımları)
   const leftCheek = face[454] || { x: 0.8, y: 0.5, z: 0 };
@@ -115,7 +116,7 @@ export function extractEyeFeatures(
     faceDetected: true,
     multipleFaces,
     isCentered,
-    lightingSufficient: true,
+    lightingSufficient,
     leftEyeOpenProb: Number(leftOpen.toFixed(2)),
     rightEyeOpenProb: Number(rightOpen.toFixed(2)),
     blinkEvent: isBlink,

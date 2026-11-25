@@ -81,9 +81,11 @@ export class CalibrationModel {
     this.isTrained = true;
 
     // Doğruluk (Accuracy) Değerlendirmesi
+    const screenW = typeof window !== 'undefined' ? window.innerWidth : 1920;
+    const screenH = typeof window !== 'undefined' ? window.innerHeight : 1080;
     let totalErrorPx = 0;
     for (const sample of samples) {
-      const pred = this.predict(sample.features, 1920, 1080);
+      const pred = this.predict(sample.features, screenW, screenH);
       const err = Math.hypot(pred.xPx - sample.target.xPx, pred.yPx - sample.target.yPx);
       totalErrorPx += err;
     }

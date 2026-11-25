@@ -160,10 +160,10 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
   - [ ] Video ekleme paneline gerçek dosya yükleme, dosya türü ve süre doğrulaması ekle.
   - [ ] Her videonun 15-30 saniye, oynatılabilir ve doğru sektörle eşleştiğini pilot testte doğrula.
 
-- [ ] **F4 - Bilimsel ölçüm ve kalibrasyon doğruluğu**
-  - [ ] Kalibrasyon değerlendirmesinde sabit 1920x1080 yerine katılımcının gerçek ekran çözünürlüğünü kullan.
-  - [ ] Göreli pupil indeksini göz açıklığından ayır; güvenilir bir iris/pupil oranı elde edilemiyorsa metriği devre dışı bırak ve raporda sınırlılığı belirt.
-  - [ ] Işık yeterliliği ve çoklu yüz kontrollerini gerçek ölçümlere dayandır.
+- [x] **F4 - Bilimsel ölçüm ve kalibrasyon doğruluğu**
+  - [x] Kalibrasyon değerlendirmesinde sabit 1920x1080 yerine katılımcının gerçek ekran çözünürlüğünü kullan.
+  - [x] Göreli pupil indeksini göz açıklığından ayır; güvenilir bir iris/pupil oranı elde edilemiyorsa metriği devre dışı bırak ve raporda sınırlılığı belirt.
+  - [x] Işık yeterliliği ve çoklu yüz kontrollerini gerçek ölçümlere dayandır.
 
 - [ ] **F5 - Deney protokolü ve güvenlik uyumu**
   - [ ] Yaş grubu seçeneklerini yalnızca 18-45 aralığıyla sınırla.

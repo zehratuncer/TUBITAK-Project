@@ -16,7 +16,7 @@ export interface EyeFeatureExtractionResult {
   leftEyeOpenProb: number;
   rightEyeOpenProb: number;
   blinkEvent: boolean;
-  relativePupilIndex: number;
+  relativePupilIndex: number | null;
   leftIrisCenter: { x: number; y: number };
   rightIrisCenter: { x: number; y: number };
   headPose: {
@@ -46,7 +46,7 @@ export interface GazePrediction {
   xNormalized: number;
   yNormalized: number;
   confidence: number;
-  relativePupilIndex: number;
+  relativePupilIndex: number | null;
   blinkEvent: boolean;
   leftEyeOpen: number;
   rightEyeOpen: number;

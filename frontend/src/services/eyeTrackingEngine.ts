@@ -57,6 +57,30 @@ export class EyeTrackingEngine {
     if (ratio > 0) this.baselinePupilRatio = ratio;
   }
 
+  private lightingCanvas: HTMLCanvasElement | null = null;
+
+  private measureLightingSufficient(videoElement: HTMLVideoElement): boolean {
+    if (typeof document === 'undefined' || videoElement.videoWidth === 0 || videoElement.videoHeight === 0) {
+      return true;
+    }
+    if (!this.lightingCanvas) {
+      this.lightingCanvas = document.createElement('canvas');
+      this.lightingCanvas.width = 32;
+      this.lightingCanvas.height = 24;
+    }
+    const ctx = this.lightingCanvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return true;
+    ctx.drawImage(videoElement, 0, 0, 32, 24);
+    const data = ctx.getImageData(0, 0, 32, 24).data;
+    let totalLuminance = 0;
+    const pixelCount = data.length / 4;
+    for (let i = 0; i < data.length; i += 4) {
+      totalLuminance += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    }
+    const avgLuminance = totalLuminance / pixelCount;
+    return avgLuminance >= 45;
+  }
+
   /**
    * Video elementinden gerçek zamanlı yüz ve göz özniteliklerini çıkarır
    */
@@ -65,14 +89,15 @@ export class EyeTrackingEngine {
     timestampMs: number
   ): EyeFeatureExtractionResult {
     if (!this.faceLandmarker || !videoElement || videoElement.readyState < 2) {
-      return extractEyeFeatures([], this.baselinePupilRatio);
+      return extractEyeFeatures([], this.baselinePupilRatio, true);
     }
 
     try {
+      const lightingSufficient = this.measureLightingSufficient(videoElement);
       const results = this.faceLandmarker.detectForVideo(videoElement, timestampMs);
-      return extractEyeFeatures(results.faceLandmarks, this.baselinePupilRatio);
+      return extractEyeFeatures(results.faceLandmarks, this.baselinePupilRatio, lightingSufficient);
     } catch (err) {
-      return extractEyeFeatures([], this.baselinePupilRatio);
+      return extractEyeFeatures([], this.baselinePupilRatio, true);
     }
   }
 

@@ -56,7 +56,7 @@ export interface GazeSampleItem {
   left_eye_open_prob: number;
   right_eye_open_prob: number;
   blink_event: boolean;
-  relative_pupil_index: number;
+  relative_pupil_index: number | null;
   tab_visibility_state: string;
 }
 
