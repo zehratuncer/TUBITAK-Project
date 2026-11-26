@@ -46,8 +46,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
   const [newVidTitle, setNewVidTitle] = useState('');
   const [newVidSector, setNewVidSector] = useState('Otomotiv');
   const [newVidFilename, setNewVidFilename] = useState('');
-  const [newVidDuration, setNewVidDuration] = useState(15);
+  const [newVidDuration, setNewVidDuration] = useState(20);
   const [showAddVidModal, setShowAddVidModal] = useState(false);
+  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
 
   // Isı Haritası
   const [selectedHeatmapVid, setSelectedHeatmapVid] = useState<string>('');
@@ -259,6 +260,36 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
       loadAvailableVideoFiles();
     } catch (err: any) {
       alert(err?.message || 'Video eklenemedi');
+    }
+  };
+
+  const handleSyncVideos = async () => {
+    if (!token) return;
+    try {
+      const res = await apiService.syncAdminVideos(token);
+      await loadVideos();
+      await loadAvailableVideoFiles();
+      alert(res.message);
+    } catch (err: any) {
+      alert(err?.message || 'Videolar eşitlenemedi');
+    }
+  };
+
+  const handleUploadVideoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !token) return;
+    setIsUploadingVideo(true);
+    try {
+      const uploaded = await apiService.uploadAdminVideo(token, file);
+      await loadAvailableVideoFiles();
+      setNewVidFilename(uploaded.filename);
+      if (!newVidTitle.trim()) {
+        setNewVidTitle(uploaded.filename.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '));
+      }
+    } catch (err: any) {
+      alert(err?.message || 'Video yüklenemedi');
+    } finally {
+      setIsUploadingVideo(false);
     }
   };
 
@@ -524,13 +555,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
               <Video className="w-5 h-5 text-indigo-400" />
               <span>Deney Videoları ({videos.length})</span>
             </h2>
-            <button
-              onClick={() => setShowAddVidModal(true)}
-              className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Yeni Video Ekle</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleSyncVideos}
+                className="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span>Klasörü Eşitle</span>
+              </button>
+              <button
+                onClick={() => setShowAddVidModal(true)}
+                className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Yeni Video Ekle</span>
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -577,6 +617,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
                       className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs"
                       required
                     />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-300 mb-1">Bilgisayardan Video Yükle (MP4, WebM, MOV)</label>
+                    <input
+                      type="file"
+                      accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime"
+                      onChange={handleUploadVideoFile}
+                      disabled={isUploadingVideo}
+                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-300 text-xs file:mr-3 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500"
+                    />
+                    {isUploadingVideo && (
+                      <p className="mt-1 text-xs text-indigo-300">Video yükleniyor...</p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs text-slate-300 mb-1">Dosya Adı</label>

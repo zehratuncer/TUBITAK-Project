@@ -264,6 +264,27 @@ export const apiService = {
     return res.json();
   },
 
+  async syncAdminVideos(token: string): Promise<{ added: number; message: string }> {
+    const res = await fetch(`${API_BASE}/api/admin/videos/sync`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error(await readApiError(res, 'Videolar eşitlenemedi.'));
+    return res.json();
+  },
+
+  async uploadAdminVideo(token: string, file: File): Promise<{ filename: string; size_bytes: number }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(`${API_BASE}/api/admin/videos/upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: formData,
+    });
+    if (!res.ok) throw new Error(await readApiError(res, 'Video yüklenemedi.'));
+    return res.json();
+  },
+
   getVideoUrl(filename: string): string {
     return `${API_BASE}/data/videos/${encodeURIComponent(filename)}`;
   },

@@ -1,12 +1,14 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from typing import List, Optional
 import io
 import csv
+import shutil
 from pathlib import Path
 
 from backend.database import get_db
+from backend.seeds import sync_data_videos
 from backend.models import (
     Participant, Session as DbSession, Video, Trial,
     GazeSample, Fixation, Saccade, SurveyResponse, QualityEvent, DerivedFeature
@@ -121,6 +123,30 @@ def create_video(data: VideoCreate, db: Session = Depends(get_db), admin = Depen
     db.commit()
     db.refresh(v)
     return v
+
+
+@router.post("/videos/sync")
+def sync_videos_endpoint(db: Session = Depends(get_db), admin = Depends(get_current_admin)):
+    """Syncs video files from data/videos into the database."""
+    added = sync_data_videos(db)
+    return {"added": added, "message": f"{added} yeni video veritabanına eklendi."}
+
+
+@router.post("/videos/upload")
+def upload_video_file(file: UploadFile = File(...), admin = Depends(get_current_admin)):
+    """Uploads an MP4/WebM/MOV video file into data/videos."""
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Dosya adı geçersiz.")
+    safe_filename = Path(file.filename).name
+    if Path(safe_filename).suffix.lower() not in ALLOWED_VIDEO_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="Desteklenen video türleri: MP4, WebM ve MOV.")
+
+    VIDEO_DIR.mkdir(parents=True, exist_ok=True)
+    target_path = VIDEO_DIR / safe_filename
+    with target_path.open("wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    return {"filename": safe_filename, "size_bytes": target_path.stat().st_size}
 
 # --- Heatmap & Gaze Aggregation ---
 @router.get("/heatmap-data")

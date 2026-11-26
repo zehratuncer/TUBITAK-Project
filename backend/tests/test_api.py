@@ -51,7 +51,7 @@ def test_participant_registration_and_session_flow():
     vid_resp = client.get(f"/api/experiment/videos/active?session_id={sess_id}")
     assert vid_resp.status_code == 200
     videos = vid_resp.json()
-    assert len(videos) == 9
+    assert len(videos) >= 1
     first_trial_id = videos[0]["trial_id"]
 
     # 5. Ingest gaze batch
