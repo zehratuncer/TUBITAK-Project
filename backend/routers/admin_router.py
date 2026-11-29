@@ -8,7 +8,7 @@ import shutil
 from pathlib import Path
 
 from backend.database import get_db
-from backend.seeds import sync_data_videos
+from backend.seeds import get_video_duration_seconds, sync_data_videos
 from backend.models import (
     Participant, Session as DbSession, Video, Trial,
     GazeSample, Fixation, Saccade, SurveyResponse, QualityEvent, DerivedFeature
@@ -96,11 +96,15 @@ def get_videos(db: Session = Depends(get_db), admin = Depends(get_current_admin)
 
 @router.get("/video-files")
 def get_video_files(admin = Depends(get_current_admin)):
-    """Lists only locally added, supported advertisement video files."""
+    """Lists only locally added, supported advertisement video files with detected durations."""
     VIDEO_DIR.mkdir(parents=True, exist_ok=True)
     return [
-        {"filename": file.name, "size_bytes": file.stat().st_size}
-        for file in sorted(VIDEO_DIR.iterdir())
+        {
+            "filename": file.name,
+            "size_bytes": file.stat().st_size,
+            "duration_seconds": get_video_duration_seconds(file),
+        }
+        for file in sorted(VIDEO_DIR.iterdir(), key=lambda p: p.name.lower())
         if file.is_file() and file.suffix.lower() in ALLOWED_VIDEO_EXTENSIONS
     ]
 
@@ -113,8 +117,8 @@ def create_video(data: VideoCreate, db: Session = Depends(get_db), admin = Depen
         raise HTTPException(status_code=400, detail="Desteklenen video türleri: MP4, WebM ve MOV.")
     if not (VIDEO_DIR / safe_filename).is_file():
         raise HTTPException(status_code=400, detail="Seçilen video data/videos klasöründe bulunamadı.")
-    if not 15 <= data.duration_seconds <= 30:
-        raise HTTPException(status_code=400, detail="Deney videoları 15-30 saniye arasında olmalıdır.")
+    if not 5 <= data.duration_seconds <= 120:
+        raise HTTPException(status_code=400, detail="Deney videoları 5-120 saniye arasında olmalıdır.")
     if db.query(Video).filter(Video.filename == safe_filename).first():
         raise HTTPException(status_code=409, detail="Bu video zaten deney listesine eklenmiş.")
 
@@ -127,9 +131,28 @@ def create_video(data: VideoCreate, db: Session = Depends(get_db), admin = Depen
 
 @router.post("/videos/sync")
 def sync_videos_endpoint(db: Session = Depends(get_db), admin = Depends(get_current_admin)):
-    """Syncs video files from data/videos into the database."""
-    added = sync_data_videos(db)
-    return {"added": added, "message": f"{added} yeni video veritabanına eklendi."}
+    """Syncs video files from data/videos into the database and returns the updated list."""
+    result = sync_data_videos(db)
+    videos = db.query(Video).filter(Video.is_active == True).order_by(Video.order_index).all()
+    return {
+        **result,
+        "message": (
+            f"Klasör eşitlendi: {result['added']} yeni, {result['updated']} güncellendi, "
+            f"{result['deactivated']} kaldırıldı. Toplam aktif video: {result['total_active']}."
+        ),
+        "videos": [
+            {
+                "id": v.id,
+                "title": v.title,
+                "sector": v.sector,
+                "filename": v.filename,
+                "duration_seconds": v.duration_seconds,
+                "is_active": v.is_active,
+                "order_index": v.order_index,
+            }
+            for v in videos
+        ],
+    }
 
 
 @router.post("/videos/upload")
@@ -146,7 +169,11 @@ def upload_video_file(file: UploadFile = File(...), admin = Depends(get_current_
     with target_path.open("wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
 
-    return {"filename": safe_filename, "size_bytes": target_path.stat().st_size}
+    return {
+        "filename": safe_filename,
+        "size_bytes": target_path.stat().st_size,
+        "duration_seconds": get_video_duration_seconds(target_path),
+    }
 
 # --- Heatmap & Gaze Aggregation ---
 @router.get("/heatmap-data")

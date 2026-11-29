@@ -243,7 +243,7 @@ export const apiService = {
     return res.json();
   },
 
-  async getAvailableVideoFiles(token: string): Promise<{ filename: string; size_bytes: number }[]> {
+  async getAvailableVideoFiles(token: string): Promise<{ filename: string; size_bytes: number; duration_seconds: number }[]> {
     const res = await fetch(`${API_BASE}/api/admin/video-files`, {
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -264,7 +264,14 @@ export const apiService = {
     return res.json();
   },
 
-  async syncAdminVideos(token: string): Promise<{ added: number; message: string }> {
+  async syncAdminVideos(token: string): Promise<{
+    added: number;
+    updated: number;
+    deactivated: number;
+    total_active: number;
+    message: string;
+    videos: any[];
+  }> {
     const res = await fetch(`${API_BASE}/api/admin/videos/sync`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
@@ -273,7 +280,7 @@ export const apiService = {
     return res.json();
   },
 
-  async uploadAdminVideo(token: string, file: File): Promise<{ filename: string; size_bytes: number }> {
+  async uploadAdminVideo(token: string, file: File): Promise<{ filename: string; size_bytes: number; duration_seconds: number }> {
     const formData = new FormData();
     formData.append('file', file);
     const res = await fetch(`${API_BASE}/api/admin/videos/upload`, {

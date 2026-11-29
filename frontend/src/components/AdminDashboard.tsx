@@ -42,13 +42,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
 
   // Videolar
   const [videos, setVideos] = useState<any[]>([]);
-  const [availableVideoFiles, setAvailableVideoFiles] = useState<{ filename: string; size_bytes: number }[]>([]);
+  const [availableVideoFiles, setAvailableVideoFiles] = useState<{ filename: string; size_bytes: number; duration_seconds: number }[]>([]);
   const [newVidTitle, setNewVidTitle] = useState('');
   const [newVidSector, setNewVidSector] = useState('Otomotiv');
   const [newVidFilename, setNewVidFilename] = useState('');
   const [newVidDuration, setNewVidDuration] = useState(20);
   const [showAddVidModal, setShowAddVidModal] = useState(false);
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+  const [isSyncingVideos, setIsSyncingVideos] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
   // Isı Haritası
   const [selectedHeatmapVid, setSelectedHeatmapVid] = useState<string>('');
@@ -265,13 +267,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
 
   const handleSyncVideos = async () => {
     if (!token) return;
+    setIsSyncingVideos(true);
+    setSyncMessage(null);
     try {
       const res = await apiService.syncAdminVideos(token);
-      await loadVideos();
+      if (Array.isArray(res.videos)) {
+        setVideos(res.videos);
+      } else {
+        await loadVideos();
+      }
       await loadAvailableVideoFiles();
-      alert(res.message);
+      setSyncMessage(res.message);
     } catch (err: any) {
-      alert(err?.message || 'Videolar eşitlenemedi');
+      const msg = err?.message || 'Videolar eşitlenemedi';
+      if (msg.includes('yetkilendirme jetonu')) {
+        handleLogout();
+        setLoginError('Oturum süresi doldu. Lütfen tekrar giriş yapın.');
+      } else {
+        setSyncMessage(`Hata: ${msg}`);
+      }
+    } finally {
+      setIsSyncingVideos(false);
     }
   };
 
@@ -283,6 +299,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
       const uploaded = await apiService.uploadAdminVideo(token, file);
       await loadAvailableVideoFiles();
       setNewVidFilename(uploaded.filename);
+      if (uploaded.duration_seconds) {
+        setNewVidDuration(uploaded.duration_seconds);
+      }
       if (!newVidTitle.trim()) {
         setNewVidTitle(uploaded.filename.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '));
       }
@@ -558,10 +577,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
             <div className="flex items-center gap-2">
               <button
                 onClick={handleSyncVideos}
-                className="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                disabled={isSyncingVideos}
+                className="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               >
-                <RefreshCw className="w-4 h-4" />
-                <span>Klasörü Eşitle</span>
+                <RefreshCw className={`w-4 h-4 ${isSyncingVideos ? 'animate-spin' : ''}`} />
+                <span>{isSyncingVideos ? 'Eşitleniyor...' : 'Klasörü Eşitle'}</span>
               </button>
               <button
                 onClick={() => setShowAddVidModal(true)}
@@ -572,6 +592,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
               </button>
             </div>
           </div>
+
+          {syncMessage && (
+            <div className="px-4 py-2.5 rounded-xl text-xs bg-indigo-500/10 border border-indigo-500/30 text-indigo-200">
+              {syncMessage}
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {videos.map((v) => (
@@ -635,13 +661,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
                     <label className="block text-xs text-slate-300 mb-1">Dosya Adı</label>
                     <select
                       value={newVidFilename}
-                      onChange={(e) => setNewVidFilename(e.target.value)}
+                      onChange={(e) => {
+                        const fname = e.target.value;
+                        setNewVidFilename(fname);
+                        const match = availableVideoFiles.find((f) => f.filename === fname);
+                        if (match?.duration_seconds) {
+                          setNewVidDuration(match.duration_seconds);
+                        }
+                        if (fname && !newVidTitle.trim()) {
+                          setNewVidTitle(fname.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '));
+                        }
+                      }}
                       className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs"
                       required
                     >
                       <option value="">data/videos içinden bir video seçin</option>
                       {availableVideoFiles.map((file) => (
-                        <option key={file.filename} value={file.filename}>{file.filename}</option>
+                        <option key={file.filename} value={file.filename}>
+                          {file.filename} ({file.duration_seconds} sn)
+                        </option>
                       ))}
                     </select>
                     {availableVideoFiles.length === 0 && (

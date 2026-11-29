@@ -167,10 +167,13 @@ export const VideoViewerScreen: React.FC<VideoViewerProps> = ({
     }
     setHasStartedPlaying(true);
     setIsPausedForQuality(false);
-    if (videoPlayerRef.current) {
+  };
+
+  useEffect(() => {
+    if (hasStartedPlaying && !isPausedForQuality && videoPlayerRef.current) {
       videoPlayerRef.current.play().catch(() => {});
     }
-  };
+  }, [hasStartedPlaying, isPausedForQuality, currentTrial.filename]);
 
   const handleResumeAfterQualityPause = () => {
     setIsPausedForQuality(false);
@@ -223,6 +226,7 @@ export const VideoViewerScreen: React.FC<VideoViewerProps> = ({
           <video
             ref={videoPlayerRef}
             src={videoSrc}
+            autoPlay
             onEnded={handleEnded}
             onError={() => {
               setIsPausedForQuality(true);

@@ -160,6 +160,7 @@ function App() {
 
       {step === 'video_watch' && videoStream && session && trials.length > 0 && (
         <VideoViewerScreen
+          key={trials[currentTrialIdx].trial_id}
           currentTrial={trials[currentTrialIdx]}
           trialIndex={currentTrialIdx}
           totalTrials={trials.length}
