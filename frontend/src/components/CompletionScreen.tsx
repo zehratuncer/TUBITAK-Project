@@ -46,7 +46,7 @@ export const CompletionScreen: React.FC<CompletionProps> = ({ participant, onRes
         </p>
         <div className="flex items-center gap-2 text-xs text-indigo-300">
           <Mail className="w-4 h-4" />
-          <span>Araştırmacı İletişim: <strong>eyetracking-research@university.edu</strong></span>
+          <span>Araştırmacı İletişim: <strong>zehratuncer1635@gmail.com</strong></span>
         </div>
       </div>
 
