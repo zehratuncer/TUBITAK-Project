@@ -199,24 +199,61 @@ def get_heatmap_data(
     samples = query.all()
     points = [
         {
-            "x": round(s.gaze_x_normalized, 4),
-            "y": round(s.gaze_y_normalized, 4),
-            "video_timestamp_ms": s.video_timestamp_ms,
-            "pupil_index": round(s.relative_pupil_index, 3),
+            "x": round(float(s.gaze_x_normalized), 4),
+            "y": round(float(s.gaze_y_normalized), 4),
+            "video_timestamp_ms": float(s.video_timestamp_ms) if s.video_timestamp_ms is not None else 0.0,
+            "pupil_index": round(float(s.relative_pupil_index), 3) if s.relative_pupil_index is not None else None,
         }
         for s in samples
+        if s.gaze_x_normalized is not None and s.gaze_y_normalized is not None
     ]
 
     # Metrics summary
     total_samples = len(points)
-    avg_pupil = sum(p["pupil_index"] for p in points) / total_samples if total_samples > 0 else 1.0
+    pupil_vals = [p["pupil_index"] for p in points if p["pupil_index"] is not None]
+    avg_pupil = round(sum(pupil_vals) / len(pupil_vals), 3) if pupil_vals else None
+
+    # Saniye saniye en yoğun odak noktaları (grid tabanlı tepe noktası + ağırlıklı merkez)
+    by_second = {}
+    for p in points:
+        sec = max(0, int(p["video_timestamp_ms"] // 1000))
+        by_second.setdefault(sec, []).append(p)
+
+    second_by_second_focus = []
+    for sec in sorted(by_second.keys()):
+        sec_pts = by_second[sec]
+        # 12x8 grid içinde en yoğun hücreyi bul
+        bins = {}
+        for pt in sec_pts:
+            bx = min(11, max(0, int(pt["x"] * 12)))
+            by = min(7, max(0, int(pt["y"] * 8)))
+            bins.setdefault((bx, by), []).append(pt)
+        peak_cell, peak_pts = max(bins.items(), key=lambda item: len(item[1]))
+        # Tepe hücre ve hemen komşularındaki noktaların ağırlıklı ortalaması
+        px_cell, py_cell = peak_cell
+        cluster_pts = [
+            pt for pt in sec_pts
+            if abs(min(11, max(0, int(pt["x"] * 12))) - px_cell) <= 1
+            and abs(min(7, max(0, int(pt["y"] * 8))) - py_cell) <= 1
+        ]
+        focus_x = sum(pt["x"] for pt in cluster_pts) / len(cluster_pts)
+        focus_y = sum(pt["y"] for pt in cluster_pts) / len(cluster_pts)
+        concentration = round((len(cluster_pts) / len(sec_pts)) * 100)
+        second_by_second_focus.append({
+            "second": sec,
+            "focus_x": round(focus_x, 4),
+            "focus_y": round(focus_y, 4),
+            "sample_count": len(sec_pts),
+            "concentration_pct": concentration,
+        })
 
     return {
         "video_id": video_id,
         "gender_filter": gender or "all",
         "sample_count": total_samples,
-        "average_pupil_index": round(avg_pupil, 3),
+        "average_pupil_index": avg_pupil,
         "points": points,
+        "second_by_second_focus": second_by_second_focus,
     }
 
 # --- CSV Export Engine ---

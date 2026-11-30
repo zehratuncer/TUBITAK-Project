@@ -57,7 +57,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
   const [selectedHeatmapVid, setSelectedHeatmapVid] = useState<string>('');
   const [heatmapGender, setHeatmapGender] = useState<string>('all');
   const [heatmapData, setHeatmapData] = useState<any | null>(null);
-  const [heatmapMode, setHeatmapMode] = useState<'all' | 'sync'>('all');
+  const [heatmapMode, setHeatmapMode] = useState<'all' | 'sync'>('sync');
   const [heatmapVideoTimeMs, setHeatmapVideoTimeMs] = useState<number>(0);
   const [loadingHeatmap, setLoadingHeatmap] = useState<boolean>(false);
   const [heatmapError, setHeatmapError] = useState<string | null>(null);
@@ -206,8 +206,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
     };
   }, [token, selectedHeatmapVid, heatmapGender, currentTab, heatmapReloadKey]);
 
-  // Canvas üzerine yoğunluk-normalize termal ısı haritası çizimi
-  const renderHeatmapCanvas = (points: { x: number; y: number; video_timestamp_ms?: number }[]) => {
+  // Canvas üzerine yoğunluk-normalize termal ısı haritası + kırmızı odak noktaları çizimi
+  const renderHeatmapCanvas = (
+    points: { x: number; y: number; video_timestamp_ms?: number }[],
+    focusSpots: { x: number; y: number; label: string }[] = []
+  ) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -217,98 +220,186 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
     const height = canvas.height;
     ctx.clearRect(0, 0, width, height);
 
-    if (!points || points.length === 0) {
-      return;
-    }
+    if (points && points.length > 0) {
+      // 1. Offscreen gri-tonlu yoğunluk haritası (alpha biriktirme)
+      const offscreen = document.createElement('canvas');
+      offscreen.width = width;
+      offscreen.height = height;
+      const offCtx = offscreen.getContext('2d', { willReadFrequently: true });
+      if (!offCtx) return;
 
-    // 1. Offscreen gri-tonlu yoğunluk haritası (alpha biriktirme)
-    const offscreen = document.createElement('canvas');
-    offscreen.width = width;
-    offscreen.height = height;
-    const offCtx = offscreen.getContext('2d', { willReadFrequently: true });
-    if (!offCtx) return;
+      const radius = 44;
+      const unitAlpha = Math.max(0.03, Math.min(0.28, 12 / Math.max(points.length, 1)));
 
-    const radius = 44;
-    // Nokta sayısına göre dinamik birim alfa (az veya çok noktada net renk dağılımı)
-    const unitAlpha = Math.max(0.03, Math.min(0.28, 12 / Math.max(points.length, 1)));
+      points.forEach((pt) => {
+        const px = Math.max(0, Math.min(1, pt.x)) * width;
+        const py = Math.max(0, Math.min(1, pt.y)) * height;
 
-    points.forEach((pt) => {
-      const px = Math.max(0, Math.min(1, pt.x)) * width;
-      const py = Math.max(0, Math.min(1, pt.y)) * height;
+        const grad = offCtx.createRadialGradient(px, py, 2, px, py, radius);
+        grad.addColorStop(0, `rgba(0, 0, 0, ${unitAlpha})`);
+        grad.addColorStop(0.5, `rgba(0, 0, 0, ${unitAlpha * 0.45})`);
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
 
-      const grad = offCtx.createRadialGradient(px, py, 2, px, py, radius);
-      grad.addColorStop(0, `rgba(0, 0, 0, ${unitAlpha})`);
-      grad.addColorStop(0.5, `rgba(0, 0, 0, ${unitAlpha * 0.45})`);
-      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        offCtx.fillStyle = grad;
+        offCtx.beginPath();
+        offCtx.arc(px, py, radius, 0, 2 * Math.PI);
+        offCtx.fill();
+      });
 
-      offCtx.fillStyle = grad;
-      offCtx.beginPath();
-      offCtx.arc(px, py, radius, 0, 2 * Math.PI);
-      offCtx.fill();
-    });
+      // 2. Pik yoğunluğu bul ve termal renk paletine eşle
+      const imgData = offCtx.getImageData(0, 0, width, height);
+      const data = imgData.data;
 
-    // 2. Pik yoğunluğu bul ve termal renk paletine (Mavi -> Camgöbeği -> Yeşil -> Sarı -> Kırmızı) eşle
-    const imgData = offCtx.getImageData(0, 0, width, height);
-    const data = imgData.data;
-
-    let maxAlpha = 0;
-    for (let i = 3; i < data.length; i += 4) {
-      if (data[i] > maxAlpha) maxAlpha = data[i];
-    }
-    if (maxAlpha === 0) return;
-
-    for (let i = 0; i < data.length; i += 4) {
-      const a = data[i + 3];
-      if (a === 0) continue;
-
-      const t = Math.min(1, a / maxAlpha);
-      let r = 0, g = 0, b = 0;
-
-      if (t < 0.25) {
-        const k = t / 0.25;
-        r = 0;
-        g = Math.round(180 * k);
-        b = 255;
-      } else if (t < 0.5) {
-        const k = (t - 0.25) / 0.25;
-        r = 0;
-        g = Math.round(180 + 75 * k);
-        b = Math.round(255 * (1 - k));
-      } else if (t < 0.75) {
-        const k = (t - 0.5) / 0.25;
-        r = Math.round(255 * k);
-        g = 255;
-        b = 0;
-      } else {
-        const k = (t - 0.75) / 0.25;
-        r = 255;
-        g = Math.round(255 * (1 - k));
-        b = 0;
+      let maxAlpha = 0;
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i] > maxAlpha) maxAlpha = data[i];
       }
 
-      data[i] = r;
-      data[i + 1] = g;
-      data[i + 2] = b;
-      // Alttaki videonun görünmesi için yarı saydam termal katman
-      data[i + 3] = Math.round(Math.min(215, 35 + t * 185));
+      if (maxAlpha > 0) {
+        for (let i = 0; i < data.length; i += 4) {
+          const a = data[i + 3];
+          if (a === 0) continue;
+
+          const t = Math.min(1, a / maxAlpha);
+          let r = 0, g = 0, b = 0;
+
+          if (t < 0.25) {
+            const k = t / 0.25;
+            r = 0;
+            g = Math.round(180 * k);
+            b = 255;
+          } else if (t < 0.5) {
+            const k = (t - 0.25) / 0.25;
+            r = 0;
+            g = Math.round(180 + 75 * k);
+            b = Math.round(255 * (1 - k));
+          } else if (t < 0.75) {
+            const k = (t - 0.5) / 0.25;
+            r = Math.round(255 * k);
+            g = 255;
+            b = 0;
+          } else {
+            const k = (t - 0.75) / 0.25;
+            r = 255;
+            g = Math.round(255 * (1 - k));
+            b = 0;
+          }
+
+          data[i] = r;
+          data[i + 1] = g;
+          data[i + 2] = b;
+          data[i + 3] = Math.round(Math.min(200, 30 + t * 170));
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
     }
 
-    ctx.putImageData(imgData, 0, 0);
+    // 3. En yoğun odak noktalarına belirgin kırmızı hedef/nokta işaretleri çiz
+    focusSpots.forEach((spot) => {
+      const cx = Math.max(24, Math.min(width - 24, spot.x * width));
+      const cy = Math.max(24, Math.min(height - 24, spot.y * height));
+
+      // Dış kırmızı hale
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24, 0, 2 * Math.PI);
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.95)';
+      ctx.stroke();
+
+      // İç parlak kırmızı nokta + beyaz çerçeve
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, 2 * Math.PI);
+      ctx.fillStyle = '#ef4444';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      // Etiket kutusu
+      if (spot.label) {
+        ctx.font = 'bold 12px ui-sans-serif, system-ui, sans-serif';
+        const textWidth = ctx.measureText(spot.label).width;
+        const padX = 8;
+        const boxW = textWidth + padX * 2;
+        const boxH = 22;
+        const boxX = cx + 28 + boxW > width ? cx - 28 - boxW : cx + 28;
+        const boxY = Math.max(8, Math.min(height - boxH - 8, cy - boxH / 2));
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, boxH, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef2f2';
+        ctx.fillText(spot.label, boxX + padX, boxY + 15);
+      }
+      ctx.restore();
+    });
   };
+
+  // Video oynatılırken 60fps akıcı zaman senkronizasyonu
+  useEffect(() => {
+    if (currentTab !== 'heatmap' || heatmapMode !== 'sync') return;
+    let rafId: number;
+    const tick = () => {
+      const vid = heatmapVideoRef.current;
+      if (vid && !vid.paused) {
+        setHeatmapVideoTimeMs(Math.round(vid.currentTime * 1000));
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [currentTab, heatmapMode, selectedHeatmapVid]);
 
   // Veri, sekme veya video zamanı değiştikçe canvas'ı yeniden çiz
   useEffect(() => {
     if (currentTab !== 'heatmap') return;
     const allPoints: { x: number; y: number; video_timestamp_ms?: number }[] = heatmapData?.points || [];
-    const visiblePoints =
-      heatmapMode === 'sync'
-        ? allPoints.filter(
-            (pt) =>
-              typeof pt.video_timestamp_ms === 'number' &&
-              Math.abs(pt.video_timestamp_ms - heatmapVideoTimeMs) <= 1500
-          )
-        : allPoints;
-    renderHeatmapCanvas(visiblePoints);
+    const secondFocusList: {
+      second: number;
+      focus_x: number;
+      focus_y: number;
+      sample_count: number;
+      concentration_pct: number;
+    }[] = heatmapData?.second_by_second_focus || [];
+
+    if (heatmapMode === 'sync') {
+      const currentSec = Math.floor(heatmapVideoTimeMs / 1000);
+      const visiblePoints = allPoints.filter(
+        (pt) =>
+          typeof pt.video_timestamp_ms === 'number' &&
+          Math.abs(pt.video_timestamp_ms - heatmapVideoTimeMs) <= 650
+      );
+      const secFocus = secondFocusList.find((item) => item.second === currentSec);
+      const spots = secFocus
+        ? [
+            {
+              x: secFocus.focus_x,
+              y: secFocus.focus_y,
+              label: `${String(currentSec).padStart(2, '0')} sn • En Yoğun Odak (%${secFocus.concentration_pct})`,
+            },
+          ]
+        : [];
+      renderHeatmapCanvas(visiblePoints, spots);
+    } else {
+      // Tüm video modunda en yoğun 3 odak noktasını kırmızı nokta ile işaretle
+      const topSpots = [...secondFocusList]
+        .sort((a, b) => b.sample_count * b.concentration_pct - a.sample_count * a.concentration_pct)
+        .slice(0, 3)
+        .map((item, idx) => ({
+          x: item.focus_x,
+          y: item.focus_y,
+          label: `#${idx + 1} Odak (${item.second}. sn • %${item.concentration_pct})`,
+        }));
+      renderHeatmapCanvas(allPoints, topSpots);
+    }
   }, [heatmapData, currentTab, heatmapMode, heatmapVideoTimeMs]);
 
   const handleDownloadHeatmap = () => {
@@ -888,21 +979,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
               <div className="flex bg-slate-900 border border-slate-700 rounded-lg p-0.5 text-xs">
                 <button
                   type="button"
+                  onClick={() => setHeatmapMode('sync')}
+                  className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                    heatmapMode === 'sync' ? 'bg-rose-600 text-white' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Canlı Odak (Saniye Saniye)
+                </button>
+                <button
+                  type="button"
                   onClick={() => setHeatmapMode('all')}
                   className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
                     heatmapMode === 'all' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   Tüm Video
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHeatmapMode('sync')}
-                  className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
-                    heatmapMode === 'sync' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  Zaman Senkronlu
                 </button>
               </div>
 
@@ -943,7 +1034,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
             <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
               <span className="text-xs text-slate-400">Ortalama Göreli Pupil İndeksi</span>
               <div className="text-2xl font-bold text-emerald-400 mt-1">
-                {heatmapData?.average_pupil_index ?? 1.0}
+                {heatmapData?.average_pupil_index ?? 'Ölçülmedi'}
               </div>
             </div>
             <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
@@ -1002,8 +1093,48 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
                         'linear-gradient(90deg, rgba(0,0,255,0.5) 0%, rgba(0,220,255,0.75) 25%, rgba(0,255,0,0.8) 50%, rgba(255,255,0,0.9) 75%, rgba(255,0,0,0.95) 100%)',
                     }}
                   />
-                  <span>Yüksek Bakış Yoğunluğu</span>
+                  <span>Yüksek Bakış Yoğunluğu (Kırmızı Nokta = En Yoğun Odak)</span>
                 </div>
+
+                {/* Saniye Saniye Odak Zaman Çizelgesi */}
+                {Array.isArray(heatmapData?.second_by_second_focus) && heatmapData.second_by_second_focus.length > 0 && (
+                  <div className="max-w-4xl mx-auto bg-slate-900/70 border border-slate-700/70 rounded-xl p-3 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-200">
+                        Saniye Saniye En Yoğun Odak Noktaları (tıklayarak o saniyeye atlayın)
+                      </span>
+                      <span className="text-rose-400 font-mono">
+                        Şu an: {Math.floor(heatmapVideoTimeMs / 1000)}. sn
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {heatmapData.second_by_second_focus.map((item: any) => {
+                        const isCurrent = heatmapMode === 'sync' && Math.floor(heatmapVideoTimeMs / 1000) === item.second;
+                        return (
+                          <button
+                            key={item.second}
+                            type="button"
+                            onClick={() => {
+                              setHeatmapMode('sync');
+                              if (heatmapVideoRef.current) {
+                                heatmapVideoRef.current.currentTime = item.second + 0.1;
+                              }
+                              setHeatmapVideoTimeMs(item.second * 1000 + 100);
+                            }}
+                            className={`px-2 py-1 rounded-lg text-[11px] font-mono transition cursor-pointer border ${
+                              isCurrent
+                                ? 'bg-rose-600 text-white border-rose-400 shadow-sm shadow-rose-500/40'
+                                : 'bg-slate-800 text-slate-300 border-slate-700 hover:border-rose-500/60 hover:text-white'
+                            }`}
+                            title={`${item.second}. saniye — ${item.sample_count} örnek, odak yoğunluğu %${item.concentration_pct}`}
+                          >
+                            {item.second}s <span className="text-[10px] opacity-75">(%{item.concentration_pct})</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })()}
