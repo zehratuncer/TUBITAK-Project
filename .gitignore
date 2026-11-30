@@ -36,6 +36,8 @@ frontend/dist-ssr/
 # Environment and Data
 .env
 data/*.db
+data/*.db-wal
+data/*.db-shm
 data/videos/*
 !data/videos/.gitkeep
 !data/.gitkeep
