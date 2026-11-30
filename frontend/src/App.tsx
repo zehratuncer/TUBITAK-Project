@@ -86,8 +86,22 @@ function App() {
     setStep('video_watch');
   };
 
+  const stopCameraStream = () => {
+    if (videoStream) {
+      videoStream.getTracks().forEach((t) => t.stop());
+      setVideoStream(null);
+    }
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  };
+
   // 4. Video Oynatımı Bitti -> Mikro Anket
   const handleVideoEnded = () => {
+    // Son video da bittiyse kamerayı hemen kapat
+    if (currentTrialIdx + 1 >= trials.length) {
+      stopCameraStream();
+    }
     setStep('survey');
   };
 
@@ -99,7 +113,8 @@ function App() {
       setCurrentTrialIdx((prev) => prev + 1);
       setStep('video_watch');
     } else {
-      // Tüm videolar tamamlandı
+      // Tüm videolar tamamlandı -> kamerayı kesin olarak kapat
+      stopCameraStream();
       if (session) {
         await apiService.completeSession(session.id);
       }
@@ -109,10 +124,7 @@ function App() {
 
   // 6. Sıfırdan Yeni Oturum Başlatma
   const handleRestart = () => {
-    if (videoStream) {
-      videoStream.getTracks().forEach((t) => t.stop());
-    }
-    setVideoStream(null);
+    stopCameraStream();
     setParticipant(null);
     setSession(null);
     setTrials([]);

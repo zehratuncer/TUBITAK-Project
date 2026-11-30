@@ -37,10 +37,17 @@ export const VideoViewerScreen: React.FC<VideoViewerProps> = ({
 
   // Stream'i gizli kamera video elementine bağla
   useEffect(() => {
-    if (hiddenCamRef.current && videoStream) {
-      hiddenCamRef.current.srcObject = videoStream;
-      hiddenCamRef.current.play().catch(() => {});
+    const camEl = hiddenCamRef.current;
+    if (camEl && videoStream) {
+      camEl.srcObject = videoStream;
+      camEl.play().catch(() => {});
     }
+    return () => {
+      if (camEl) {
+        camEl.pause();
+        camEl.srcObject = null;
+      }
+    };
   }, [videoStream]);
 
   // Sekme değişikliği tespiti (visibilitychange)
