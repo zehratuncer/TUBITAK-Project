@@ -9,7 +9,7 @@ export class CalibrationModel {
   private weightsX: number[] = [];
   private weightsY: number[] = [];
   private isTrained: boolean = false;
-  private ridgeLambda: number = 0.01;
+  private ridgeLambda: number = 0.15;
 
   public static generateNinePoints(screenWidth: number, screenHeight: number): CalibrationTarget[] {
     const marginX = screenWidth * 0.12;
@@ -44,10 +44,11 @@ export class CalibrationModel {
     const n = samples.length;
     const m = samples[0].features.length;
 
-    // X Matrisi (n x m)
+    // X Matrisi (n x m) — normalize edilmiş hedeflerle (0..1) eğitilir;
+    // böylece pencere/tam ekran çözünürlük değişimlerinde sapma ve köşeye sıkışma önlenir.
     const X: number[][] = samples.map(s => s.features);
-    const Y_x: number[] = samples.map(s => s.target.xPx);
-    const Y_y: number[] = samples.map(s => s.target.yPx);
+    const Y_x: number[] = samples.map(s => s.target.xNormalized);
+    const Y_y: number[] = samples.map(s => s.target.yNormalized);
 
     // X^T * X (m x m)
     const XtX: number[][] = Array.from({ length: m }, () => new Array(m).fill(0));
@@ -114,22 +115,22 @@ export class CalibrationModel {
       };
     }
 
-    let x = 0;
-    let y = 0;
+    let normX = 0;
+    let normY = 0;
     for (let i = 0; i < features.length; i++) {
-      x += (this.weightsX[i] || 0) * features[i];
-      y += (this.weightsY[i] || 0) * features[i];
+      normX += (this.weightsX[i] || 0) * features[i];
+      normY += (this.weightsY[i] || 0) * features[i];
     }
 
-    // Ekran sınırlarına klampleme
-    const clampedX = Math.max(0, Math.min(screenWidth, x));
-    const clampedY = Math.max(0, Math.min(screenHeight, y));
+    // Ekran sınırlarına klampleme (0..1)
+    const clampedNormX = Math.max(0, Math.min(1, normX));
+    const clampedNormY = Math.max(0, Math.min(1, normY));
 
     return {
-      xPx: Math.round(clampedX),
-      yPx: Math.round(clampedY),
-      xNorm: Number((clampedX / screenWidth).toFixed(4)),
-      yNorm: Number((clampedY / screenHeight).toFixed(4))
+      xPx: Math.round(clampedNormX * screenWidth),
+      yPx: Math.round(clampedNormY * screenHeight),
+      xNorm: Number(clampedNormX.toFixed(4)),
+      yNorm: Number(clampedNormY.toFixed(4))
     };
   }
 

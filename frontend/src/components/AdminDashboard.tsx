@@ -39,6 +39,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
   const [filterGender, setFilterGender] = useState<string>('');
   const [filterQuality, setFilterQuality] = useState<string>('');
   const [loadingSessions, setLoadingSessions] = useState<boolean>(false);
+  const [dashboardError, setDashboardError] = useState<string | null>(null);
 
   // Videolar
   const [videos, setVideos] = useState<any[]>([]);
@@ -56,7 +57,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
   const [selectedHeatmapVid, setSelectedHeatmapVid] = useState<string>('');
   const [heatmapGender, setHeatmapGender] = useState<string>('all');
   const [heatmapData, setHeatmapData] = useState<any | null>(null);
+  const [heatmapMode, setHeatmapMode] = useState<'all' | 'sync'>('all');
+  const [heatmapVideoTimeMs, setHeatmapVideoTimeMs] = useState<number>(0);
+  const [loadingHeatmap, setLoadingHeatmap] = useState<boolean>(false);
+  const [heatmapError, setHeatmapError] = useState<string | null>(null);
+  const [heatmapReloadKey, setHeatmapReloadKey] = useState<number>(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const heatmapVideoRef = useRef<HTMLVideoElement>(null);
 
   // Login handler
   const handleLogin = async (e: React.FormEvent) => {
@@ -97,11 +104,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
     }
   };
 
+  const handleAuthOrApiError = (err: any, fallbackMsg: string) => {
+    const msg = err?.message || fallbackMsg;
+    if (msg.includes('yetkilendirme jetonu') || msg.includes('Yetkisiz')) {
+      handleLogout();
+      setLoginError('Oturum süresi doldu veya backend yeniden başlatıldı. Lütfen tekrar giriş yapın.');
+    } else {
+      setDashboardError(msg);
+    }
+  };
+
   // Oturumları yükle
   const loadSessions = async () => {
     if (!token) return;
     try {
       setLoadingSessions(true);
+      setDashboardError(null);
       const data = await apiService.getAdminSessions(token, {
         gender: filterGender || undefined,
         quality: filterQuality || undefined,
@@ -109,6 +127,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
       setSessions(data);
     } catch (err) {
       console.error(err);
+      handleAuthOrApiError(err, 'Oturum verileri yüklenemedi. Backend servisinin çalıştığından emin olun.');
     } finally {
       setLoadingSessions(false);
     }
@@ -125,6 +144,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
       }
     } catch (err) {
       console.error(err);
+      handleAuthOrApiError(err, 'Video listesi yüklenemedi.');
     }
   };
 
@@ -145,20 +165,38 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
     }
   }, [token, filterGender, filterQuality]);
 
-  // Isı Haritası Yükleme ve Canvas'a Çizim
+  // Seçili video yoksa veya silindiyse ilk videoyu otomatik seç
+  useEffect(() => {
+    if (videos.length > 0 && !videos.some((v) => v.id === selectedHeatmapVid)) {
+      setSelectedHeatmapVid(videos[0].id);
+    }
+  }, [videos, selectedHeatmapVid]);
+
+  // Isı Haritası Verisini Yükleme
   useEffect(() => {
     if (!token || !selectedHeatmapVid || currentTab !== 'heatmap') return;
 
     let active = true;
     async function fetchHeatmap() {
+      setLoadingHeatmap(true);
+      setHeatmapError(null);
       try {
         const res = await apiService.getHeatmapData(token!, selectedHeatmapVid, heatmapGender);
         if (active) {
           setHeatmapData(res);
-          renderHeatmapCanvas(res.points);
         }
-      } catch (err) {
-        console.error(err);
+      } catch (err: any) {
+        if (active) {
+          const msg = err?.message || 'Isı haritası verisi yüklenemedi.';
+          if (msg.includes('yetkilendirme jetonu')) {
+            handleLogout();
+            setLoginError('Oturum süresi doldu. Lütfen tekrar giriş yapın.');
+          } else {
+            setHeatmapError(msg);
+          }
+        }
+      } finally {
+        if (active) setLoadingHeatmap(false);
       }
     }
 
@@ -166,60 +204,138 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
     return () => {
       active = false;
     };
-  }, [token, selectedHeatmapVid, heatmapGender, currentTab]);
+  }, [token, selectedHeatmapVid, heatmapGender, currentTab, heatmapReloadKey]);
 
-  const renderHeatmapCanvas = (points: { x: number; y: number }[]) => {
+  // Canvas üzerine yoğunluk-normalize termal ısı haritası çizimi
+  const renderHeatmapCanvas = (points: { x: number; y: number; video_timestamp_ms?: number }[]) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
 
-    // Arka planı temizle
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const width = canvas.width;
+    const height = canvas.height;
+    ctx.clearRect(0, 0, width, height);
 
-    // Koyu video arkaplan simülasyonu
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Izgara çizgileri
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 1;
-    for (let x = 0; x < canvas.width; x += 80) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, canvas.height);
-      ctx.stroke();
-    }
-    for (let y = 0; y < canvas.height; y += 80) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(canvas.width, y);
-      ctx.stroke();
+    if (!points || points.length === 0) {
+      return;
     }
 
-    // Fiksasyon / Bakış Yoğunluğu Çizimi (Radial Gradient)
+    // 1. Offscreen gri-tonlu yoğunluk haritası (alpha biriktirme)
+    const offscreen = document.createElement('canvas');
+    offscreen.width = width;
+    offscreen.height = height;
+    const offCtx = offscreen.getContext('2d', { willReadFrequently: true });
+    if (!offCtx) return;
+
+    const radius = 44;
+    // Nokta sayısına göre dinamik birim alfa (az veya çok noktada net renk dağılımı)
+    const unitAlpha = Math.max(0.03, Math.min(0.28, 12 / Math.max(points.length, 1)));
+
     points.forEach((pt) => {
-      const px = pt.x * canvas.width;
-      const py = pt.y * canvas.height;
+      const px = Math.max(0, Math.min(1, pt.x)) * width;
+      const py = Math.max(0, Math.min(1, pt.y)) * height;
 
-      const radGrad = ctx.createRadialGradient(px, py, 4, px, py, 35);
-      radGrad.addColorStop(0, 'rgba(239, 68, 68, 0.45)'); // Kırmızı
-      radGrad.addColorStop(0.5, 'rgba(234, 179, 8, 0.25)'); // Sarı
-      radGrad.addColorStop(1, 'rgba(59, 130, 246, 0.0)'); // Mavi/Saydam
+      const grad = offCtx.createRadialGradient(px, py, 2, px, py, radius);
+      grad.addColorStop(0, `rgba(0, 0, 0, ${unitAlpha})`);
+      grad.addColorStop(0.5, `rgba(0, 0, 0, ${unitAlpha * 0.45})`);
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
 
-      ctx.fillStyle = radGrad;
-      ctx.beginPath();
-      ctx.arc(px, py, 35, 0, 2 * Math.PI);
-      ctx.fill();
+      offCtx.fillStyle = grad;
+      offCtx.beginPath();
+      offCtx.arc(px, py, radius, 0, 2 * Math.PI);
+      offCtx.fill();
     });
+
+    // 2. Pik yoğunluğu bul ve termal renk paletine (Mavi -> Camgöbeği -> Yeşil -> Sarı -> Kırmızı) eşle
+    const imgData = offCtx.getImageData(0, 0, width, height);
+    const data = imgData.data;
+
+    let maxAlpha = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] > maxAlpha) maxAlpha = data[i];
+    }
+    if (maxAlpha === 0) return;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3];
+      if (a === 0) continue;
+
+      const t = Math.min(1, a / maxAlpha);
+      let r = 0, g = 0, b = 0;
+
+      if (t < 0.25) {
+        const k = t / 0.25;
+        r = 0;
+        g = Math.round(180 * k);
+        b = 255;
+      } else if (t < 0.5) {
+        const k = (t - 0.25) / 0.25;
+        r = 0;
+        g = Math.round(180 + 75 * k);
+        b = Math.round(255 * (1 - k));
+      } else if (t < 0.75) {
+        const k = (t - 0.5) / 0.25;
+        r = Math.round(255 * k);
+        g = 255;
+        b = 0;
+      } else {
+        const k = (t - 0.75) / 0.25;
+        r = 255;
+        g = Math.round(255 * (1 - k));
+        b = 0;
+      }
+
+      data[i] = r;
+      data[i + 1] = g;
+      data[i + 2] = b;
+      // Alttaki videonun görünmesi için yarı saydam termal katman
+      data[i + 3] = Math.round(Math.min(215, 35 + t * 185));
+    }
+
+    ctx.putImageData(imgData, 0, 0);
   };
+
+  // Veri, sekme veya video zamanı değiştikçe canvas'ı yeniden çiz
+  useEffect(() => {
+    if (currentTab !== 'heatmap') return;
+    const allPoints: { x: number; y: number; video_timestamp_ms?: number }[] = heatmapData?.points || [];
+    const visiblePoints =
+      heatmapMode === 'sync'
+        ? allPoints.filter(
+            (pt) =>
+              typeof pt.video_timestamp_ms === 'number' &&
+              Math.abs(pt.video_timestamp_ms - heatmapVideoTimeMs) <= 1500
+          )
+        : allPoints;
+    renderHeatmapCanvas(visiblePoints);
+  }, [heatmapData, currentTab, heatmapMode, heatmapVideoTimeMs]);
 
   const handleDownloadHeatmap = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    const exportCanvas = document.createElement('canvas');
+    exportCanvas.width = canvas.width;
+    exportCanvas.height = canvas.height;
+    const ctx = exportCanvas.getContext('2d');
+    if (!ctx) return;
+
+    // Arka plan: mevcut video karesi veya koyu zemin
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+    if (heatmapVideoRef.current && heatmapVideoRef.current.readyState >= 2) {
+      try {
+        ctx.drawImage(heatmapVideoRef.current, 0, 0, exportCanvas.width, exportCanvas.height);
+      } catch {
+        // Cross-origin veya video karesi hazır değilse koyu zeminle devam et
+      }
+    }
+    ctx.drawImage(canvas, 0, 0);
+
     const link = document.createElement('a');
     link.download = `heatmap-${selectedHeatmapVid}-${heatmapGender}.png`;
-    link.href = canvas.toDataURL('image/png');
+    link.href = exportCanvas.toDataURL('image/png');
     link.click();
   };
 
@@ -417,6 +533,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
           </button>
         </div>
       </header>
+
+      {/* Genel API / Bağlantı Hatası Bildirimi */}
+      {dashboardError && (
+        <div className="bg-rose-500/10 border border-rose-500/30 text-rose-200 px-4 py-3 rounded-xl text-xs flex items-center justify-between gap-3">
+          <span>{dashboardError}</span>
+          <button
+            onClick={() => {
+              loadSessions();
+              loadVideos();
+            }}
+            className="px-3 py-1 bg-rose-500/20 hover:bg-rose-500/30 rounded-lg font-semibold cursor-pointer"
+          >
+            Tekrar Dene
+          </button>
+        </div>
+      )}
 
       {/* Sekme Menüsü */}
       <nav className="flex flex-wrap gap-2 border-b border-slate-700 pb-3">
@@ -727,10 +859,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
               <span>Fiksasyon Isı Haritası & Demografik Karşılaştırma</span>
             </h2>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <select
                 value={selectedHeatmapVid}
-                onChange={(e) => setSelectedHeatmapVid(e.target.value)}
+                onChange={(e) => {
+                  setSelectedHeatmapVid(e.target.value);
+                  setHeatmapVideoTimeMs(0);
+                }}
                 className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white"
               >
                 {videos.map((v) => (
@@ -750,6 +885,37 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
                 <option value="erkek">Erkek Katılımcılar</option>
               </select>
 
+              <div className="flex bg-slate-900 border border-slate-700 rounded-lg p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setHeatmapMode('all')}
+                  className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                    heatmapMode === 'all' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Tüm Video
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHeatmapMode('sync')}
+                  className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                    heatmapMode === 'sync' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Zaman Senkronlu
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setHeatmapReloadKey((k) => k + 1)}
+                disabled={loadingHeatmap}
+                className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingHeatmap ? 'animate-spin' : ''}`} />
+                <span>Yenile</span>
+              </button>
+
               <button
                 onClick={handleDownloadHeatmap}
                 className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
@@ -760,18 +926,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
             </div>
           </div>
 
+          {heatmapError && (
+            <div className="px-4 py-2.5 rounded-xl text-xs bg-rose-500/10 border border-rose-500/30 text-rose-200">
+              {heatmapError}
+            </div>
+          )}
+
           {/* Metrik Özet Kartları */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
               <span className="text-xs text-slate-400">İncelenen Bakış Noktası Sayısı</span>
               <div className="text-2xl font-bold text-indigo-400 mt-1">
-                {heatmapData?.sample_count || 0}
+                {heatmapData?.sample_count ?? 0}
               </div>
             </div>
             <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
               <span className="text-xs text-slate-400">Ortalama Göreli Pupil İndeksi</span>
               <div className="text-2xl font-bold text-emerald-400 mt-1">
-                {heatmapData?.average_pupil_index || 1.0}
+                {heatmapData?.average_pupil_index ?? 1.0}
               </div>
             </div>
             <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
@@ -782,15 +954,59 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
             </div>
           </div>
 
-          {/* Isı Haritası Canvas */}
-          <div className="relative bg-slate-950 rounded-2xl overflow-hidden border border-slate-700 flex justify-center p-4">
-            <canvas
-              ref={canvasRef}
-              width={960}
-              height={540}
-              className="max-w-full h-auto rounded-xl shadow-2xl"
-            />
-          </div>
+          {/* Video Üzerine Binen Termal Isı Haritası */}
+          {(() => {
+            const activeVideo = videos.find((v) => v.id === selectedHeatmapVid);
+            return (
+              <div className="space-y-3">
+                <div className="relative bg-slate-950 rounded-2xl overflow-hidden border border-slate-700 flex justify-center items-center aspect-video max-w-4xl mx-auto">
+                  {activeVideo ? (
+                    <video
+                      key={activeVideo.filename}
+                      ref={heatmapVideoRef}
+                      src={apiService.getVideoUrl(activeVideo.filename)}
+                      crossOrigin="anonymous"
+                      controls
+                      muted
+                      playsInline
+                      onTimeUpdate={(e) => setHeatmapVideoTimeMs(Math.round(e.currentTarget.currentTime * 1000))}
+                      className="w-full h-full object-contain bg-black"
+                    />
+                  ) : (
+                    <div className="text-xs text-slate-500">Önce bir video seçin.</div>
+                  )}
+
+                  <canvas
+                    ref={canvasRef}
+                    width={960}
+                    height={540}
+                    className="absolute inset-0 w-full h-full pointer-events-none"
+                  />
+
+                  {!loadingHeatmap && (heatmapData?.sample_count ?? 0) === 0 && (
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div className="bg-slate-900/85 border border-slate-700 px-4 py-2.5 rounded-xl text-xs text-slate-300">
+                        Bu video ve filtre için henüz bakış verisi bulunmuyor.
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Termal Renk Skalası */}
+                <div className="max-w-4xl mx-auto flex items-center justify-between text-[11px] text-slate-400 px-1">
+                  <span>Düşük Bakış Yoğunluğu</span>
+                  <div
+                    className="flex-1 mx-3 h-2.5 rounded-full border border-slate-700"
+                    style={{
+                      background:
+                        'linear-gradient(90deg, rgba(0,0,255,0.5) 0%, rgba(0,220,255,0.75) 25%, rgba(0,255,0,0.8) 50%, rgba(255,255,0,0.9) 75%, rgba(255,0,0,0.95) 100%)',
+                    }}
+                  />
+                  <span>Yüksek Bakış Yoğunluğu</span>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 
