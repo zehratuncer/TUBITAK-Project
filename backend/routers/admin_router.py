@@ -337,8 +337,8 @@ def export_csv(
             s = t.session
             writer.writerow([
                 fix.id, fix.trial_id, s.id, s.participant.participant_code, t.video_id,
-                fix.start_time_ms, fix.end_time_ms, fix.duration_ms, fix.center_x_px, fix.center_y_px,
-                fix.center_x_normalized, fix.center_y_normalized, fix.dispersion
+                fix.start_time_ms, fix.end_time_ms, fix.duration_ms, fix.x_px, fix.y_px,
+                fix.x_normalized, fix.y_normalized, fix.dispersion
             ])
 
     elif report_type == "saccades":
@@ -352,8 +352,8 @@ def export_csv(
             s = t.session
             writer.writerow([
                 sac.id, sac.trial_id, s.id, s.participant.participant_code, t.video_id,
-                sac.start_time_ms, sac.end_time_ms, sac.duration_ms, sac.start_x, sac.start_y,
-                sac.end_x, sac.end_y, sac.distance_px, sac.distance_normalized, sac.estimated_velocity
+                sac.start_time_ms, sac.end_time_ms, sac.duration_ms, sac.start_x_px, sac.start_y_px,
+                sac.end_x_px, sac.end_y_px, sac.distance_px, sac.distance_normalized, sac.estimated_velocity
             ])
 
     elif report_type == "gaze_samples":
