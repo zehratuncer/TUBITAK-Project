@@ -158,4 +158,4 @@ python -m pytest -p no:pytest_ethereum backend/tests/ -v
 
 - **Kamera Açılmıyor / İzin Hatası:** Tarayıcınızın kamera iznini localhost için verdiğinden ve başka bir uygulamanın kamerayı kullanmadığından emin olun.
 - **Kalibrasyon Skoru Düşük Çıkıyor:** Yeterli ortam aydınlatması sağlayın, ekrana yaklaşık 50-60 cm mesafede ve göz hizasında oturun.
-- **Veritabanını Sıfırlamak:** `backend/` dizini altındaki `eye_tracking.db` dosyasını silip uygulamayı yeniden başlattığınızda şema ve başlangıç videoları otomatik yeniden oluşturulur.
+- **Veritabanını Sıfırlamak:** `data/eyetracking.db` (ve varsa `data/eyetracking.db-wal`, `data/eyetracking.db-shm`) dosyalarını silip uygulamayı yeniden başlattığınızda şema, varsayılan yönetici ve `data/videos/` klasöründeki videolar otomatik yeniden oluşturulur.

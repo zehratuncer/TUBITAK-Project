@@ -181,10 +181,10 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
 
 > Aşağıdaki maddeler `ANTIGRAVITY_EYE_TRACKING_PROMPT.md`, `README.md` ve mevcut kod tabanının karşılaştırılması sonucu tespit edilmiştir.
 
-- [ ] **A1 - Deney Protokolü & Video Uyumluluğu**
-  - [ ] `experiment_router.py` içinde videoların katılımcıya **rastgele sırada** (oturum boyunca sabit kalacak şekilde) sunulmasını geri etkinleştir (şu an `order_index` ile sabit sırada oynatılıyor; Prompt & README rastgele sıra ister).
-  - [ ] `data/videos/kulaklik_Reklami.mp4` şu an 10 saniye; 15-30 saniye protokol standardına uyacak şekilde güncelle veya protokol dokümanında süreyi netleştir.
-  - [ ] Kalibrasyon ekranında (`CalibrationScreen.tsx`) her nokta için yalnızca 1.5 sn beklemek yerine yeterli geçerli yüz/bakış örneği toplanana kadar ilerlememe kontrolü ekle.
+- [x] **A1 - Deney Protokolü & Video Uyumluluğu**
+  - [x] `experiment_router.py` içinde videoların katılımcıya **rastgele sırada** (oturum boyunca sabit kalacak şekilde) sunulmasını geri etkinleştir (şu an `order_index` ile sabit sırada oynatılıyor; Prompt & README rastgele sıra ister).
+  - [x] `data/videos/kulaklik_Reklami.mp4` şu an 10 saniye; 15-30 saniye protokol standardına uyacak şekilde güncelle veya protokol dokümanında süreyi netleştir.
+  - [x] Kalibrasyon ekranında (`CalibrationScreen.tsx`) her nokta için yalnızca 1.5 sn beklemek yerine yeterli geçerli yüz/bakış örneği toplanana kadar ilerlememe kontrolü ekle.
 
 - [ ] **A2 - Araştırmacı Yönetim Paneli Eksikleri (Faz 5'te `[x]` işaretli olup kısmen eksik kalanlar)**
   - [ ] **Oturum Detay Görüntüleme:** Oturum listesinde bir satıra tıklandığında denemeleri, kalite olaylarını ve anket yanıtlarını gösteren detay modalı/ekranı ekle.
@@ -199,7 +199,7 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
   - [ ] **Mobil Cihaz Uyarısı:** Mobil tarayıcı algılandığında `"ölçüm kalitesi daha düşük olabilir"` uyarısı ve masaüstü/laptop önerisi göster (ayarlardan mobil erişimi kapatma seçeneğiyle).
   - [ ] **`/admin/login` Rota Desteği:** `README.md` ve `run_app.bat` içinde verilen `http://localhost:5173/admin/login` adresine doğrudan gidildiğinde yönetici giriş ekranının açılmasını sağla.
 
-- [ ] **A4 - Test İzolasyonu & Dokümantasyon Tutarsızlıkları**
-  - [ ] `backend/tests/test_api.py` testlerini canlı `data/eyetracking.db` yerine izole geçici bir SQLite test veritabanında çalıştır (şu an test çalıştırıldığında gerçek DB'ye sahte katılımcı ekliyor).
-  - [ ] `README.md` (satır 161) içindeki hatalı `backend/eye_tracking.db` yolunu gerçek yol olan `data/eyetracking.db` olarak düzelt.
+- [x] **A4 - Test İzolasyonu & Dokümantasyon Tutarsızlıkları**
+  - [x] `backend/tests/test_api.py` testlerini canlı `data/eyetracking.db` yerine izole geçici bir SQLite test veritabanında çalıştır (şu an test çalıştırıldığında gerçek DB'ye sahte katılımcı ekliyor).
+  - [x] `README.md` (satır 161) içindeki hatalı `backend/eye_tracking.db` yolunu gerçek yol olan `data/eyetracking.db` olarak düzelt.
 

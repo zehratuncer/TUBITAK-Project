@@ -452,6 +452,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
     }
   };
 
+  const handleDeleteAllSessions = async () => {
+    if (!token || sessions.length === 0) return;
+    const confirmed = confirm(
+      `DİKKAT: Listedeki tüm katılımcılar (${sessions.length} oturum) ve ilişkili tüm göz takibi, fiksasyon, sakkad ve anket verileri kalıcı olarak silinecektir.\n\nVideolar ve yönetici hesabınız korunacaktır. Onaylıyor musunuz?`
+    );
+    if (!confirmed) return;
+    try {
+      const res = await apiService.deleteAllSessions(token);
+      setSessions([]);
+      setHeatmapData(null);
+      alert(res.message);
+    } catch (err: any) {
+      alert(err?.message || 'Tüm katılımcılar silinemedi.');
+    }
+  };
+
   const handleAddVideo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) return;
@@ -713,7 +729,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
                 className="p-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-slate-300 transition cursor-pointer"
                 title="Yenile"
               >
-                <RefreshCw className="w-4 h-4" />
+                <RefreshCw className={`w-4 h-4 ${loadingSessions ? 'animate-spin' : ''}`} />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDeleteAllSessions}
+                disabled={sessions.length === 0}
+                className="px-3 py-1.5 bg-rose-600/20 hover:bg-rose-600/35 disabled:opacity-40 disabled:cursor-not-allowed text-rose-300 border border-rose-500/30 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                title="Tüm katılımcı ve oturum verilerini sil"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Tüm Katılımcıları Sil</span>
               </button>
             </div>
           </div>

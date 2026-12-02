@@ -89,6 +89,32 @@ def delete_session(
     db.commit()
     return {"message": "Oturum ve ilişkili veriler kalıcı olarak silindi."}
 
+
+@router.delete("/sessions")
+def delete_all_sessions(
+    db: Session = Depends(get_db),
+    admin = Depends(get_current_admin)
+):
+    """Deletes all participant sessions and associated tracking/survey data, keeping videos and admin accounts."""
+    session_count = db.query(DbSession).count()
+    for model in (
+        GazeSample,
+        Fixation,
+        Saccade,
+        SurveyResponse,
+        QualityEvent,
+        DerivedFeature,
+        Trial,
+        DbSession,
+        Participant,
+    ):
+        db.query(model).delete(synchronize_session=False)
+    db.commit()
+    return {
+        "deleted_sessions": session_count,
+        "message": f"Tüm katılımcı ve oturum verileri ({session_count} oturum) kalıcı olarak silindi.",
+    }
+
 # --- Video CRUD ---
 @router.get("/videos", response_model=List[VideoResponse])
 def get_videos(db: Session = Depends(get_db), admin = Depends(get_current_admin)):

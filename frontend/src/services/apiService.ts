@@ -235,6 +235,15 @@ export const apiService = {
     return res.json();
   },
 
+  async deleteAllSessions(token: string): Promise<{ deleted_sessions: number; message: string }> {
+    const res = await fetch(`${API_BASE}/api/admin/sessions`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error(await readApiError(res, 'Tüm katılımcı verileri silinemedi.'));
+    return res.json();
+  },
+
   async getAdminVideos(token: string): Promise<any[]> {
     const res = await fetch(`${API_BASE}/api/admin/videos`, {
       headers: { Authorization: `Bearer ${token}` },
