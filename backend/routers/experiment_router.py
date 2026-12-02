@@ -97,15 +97,16 @@ def get_randomized_active_videos(session_id: str, db: Session = Depends(get_db))
         if results:
             return results
 
-    # Yeni sıra oluştur (aktif videoları order_index sırasıyla çek)
+    # Yeni rastgele sıra oluştur (oturum boyunca sabit kalır)
     videos = db.query(Video).filter(Video.is_active == True).order_by(Video.order_index).all()
     if not videos:
         return []
 
-    ordered_videos = list(videos)
+    shuffled = list(videos)
+    random.shuffle(shuffled)
 
     trials_out = []
-    for idx, vid in enumerate(ordered_videos, start=1):
+    for idx, vid in enumerate(shuffled, start=1):
         tr = Trial(
             session_id=session_id,
             video_id=vid.id,

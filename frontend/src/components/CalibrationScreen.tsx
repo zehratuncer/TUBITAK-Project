@@ -19,6 +19,7 @@ export const CalibrationScreen: React.FC<CalibrationScreenProps> = ({
   const [targets, setTargets] = useState<CalibrationTarget[]>([]);
   const [currentTargetIndex, setCurrentTargetIndex] = useState(0);
   const [progress, setProgress] = useState(0); // 0 - 100
+  const [isWaitingForSamples, setIsWaitingForSamples] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
   const [result, setResult] = useState<{ accuracy: number; quality: 'iyi' | 'orta' | 'yetersiz' } | null>(null);
 
@@ -41,18 +42,20 @@ export const CalibrationScreen: React.FC<CalibrationScreenProps> = ({
     setTargets(pts);
   }, []);
 
-  // Nokta döngüsü
+  // Nokta döngüsü (her noktada en az 1.5 sn VE yeterli geçerli örnek toplanana kadar bekler)
   useEffect(() => {
     if (targets.length === 0 || isFinished) return;
 
-    let targetDurationMs = 1500; // Her noktada 1.5 sn bekleme
-    let startTime = performance.now();
+    const targetDurationMs = 1500; // Her noktada minimum 1.5 sn bekleme
+    const minValidSamplesPerPoint = 10; // Her noktada minimum geçerli örnek sayısı
+    const maxWaitMs = 5000; // Yüz geçici kaybolsa bile sonsuz takılmayı önleyen üst sınır
+    const startTime = performance.now();
+    let validSamplesForThisPoint = 0;
     isCollectingRef.current = true;
+    setIsWaitingForSamples(false);
 
     const interval = setInterval(() => {
       const elapsed = performance.now() - startTime;
-      const pct = Math.min(100, Math.round((elapsed / targetDurationMs) * 100));
-      setProgress(pct);
 
       // Veri topla (özellik vektörü çıkar)
       if (hiddenVideoRef.current && hiddenVideoRef.current.readyState >= 2) {
@@ -62,11 +65,21 @@ export const CalibrationScreen: React.FC<CalibrationScreenProps> = ({
             target: targets[currentTargetIndex],
             features: feat.featuresVector,
           });
+          validSamplesForThisPoint += 1;
         }
       }
 
-      if (elapsed >= targetDurationMs) {
+      const timePct = Math.min(1, elapsed / targetDurationMs);
+      const samplePct = Math.min(1, validSamplesForThisPoint / minValidSamplesPerPoint);
+      setProgress(Math.round(Math.min(timePct, samplePct) * 100));
+
+      const hasEnoughSamples = validSamplesForThisPoint >= minValidSamplesPerPoint;
+      const shouldWait = elapsed >= targetDurationMs && !hasEnoughSamples && elapsed < maxWaitMs;
+      setIsWaitingForSamples(shouldWait);
+
+      if ((elapsed >= targetDurationMs && hasEnoughSamples) || elapsed >= maxWaitMs) {
         clearInterval(interval);
+        setIsWaitingForSamples(false);
         if (currentTargetIndex + 1 < targets.length) {
           setCurrentTargetIndex((prev) => prev + 1);
           setProgress(0);
@@ -112,8 +125,15 @@ export const CalibrationScreen: React.FC<CalibrationScreenProps> = ({
           </span>
         </div>
         {!isFinished && (
-          <div className="font-mono text-indigo-300">
-            Nokta {currentTargetIndex + 1} / {targets.length}
+          <div className="flex items-center gap-3">
+            {isWaitingForSamples && (
+              <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs">
+                Yeterli göz örneği bekleniyor — lütfen hedef noktaya bakın
+              </span>
+            )}
+            <div className="font-mono text-indigo-300">
+              Nokta {currentTargetIndex + 1} / {targets.length}
+            </div>
           </div>
         )}
       </div>
