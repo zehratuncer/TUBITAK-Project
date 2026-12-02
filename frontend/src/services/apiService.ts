@@ -200,16 +200,51 @@ export const apiService = {
     return res.json();
   },
 
-  async getAdminSessions(token: string, filters?: { gender?: string; quality?: string; status?: string }): Promise<any[]> {
+  async getPublicSettings(): Promise<{
+    consent_text: string;
+    researcher_contact: string;
+    min_calibration_score: number;
+    min_valid_sample_ratio: number;
+    allow_mobile_devices: boolean;
+  }> {
+    const res = await fetch(`${API_BASE}/api/experiment/settings`);
+    if (!res.ok) throw new Error('Deney ayarları alınamadı.');
+    return res.json();
+  },
+
+  async getAdminSessions(
+    token: string,
+    filters?: {
+      gender?: string;
+      quality?: string;
+      status?: string;
+      date_from?: string;
+      date_to?: string;
+      video_id?: string;
+      sector?: string;
+    }
+  ): Promise<any[]> {
     const params = new URLSearchParams();
     if (filters?.gender) params.append('gender', filters.gender);
     if (filters?.quality) params.append('quality', filters.quality);
     if (filters?.status) params.append('status', filters.status);
+    if (filters?.date_from) params.append('date_from', filters.date_from);
+    if (filters?.date_to) params.append('date_to', filters.date_to);
+    if (filters?.video_id) params.append('video_id', filters.video_id);
+    if (filters?.sector) params.append('sector', filters.sector);
 
     const res = await fetch(`${API_BASE}/api/admin/sessions?${params.toString()}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!res.ok) throw new Error('Oturum listesi alınamadı.');
+    if (!res.ok) throw new Error(await readApiError(res, 'Oturum listesi alınamadı.'));
+    return res.json();
+  },
+
+  async getSessionDetail(token: string, sessionId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/admin/session/${sessionId}/detail`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error(await readApiError(res, 'Oturum detayları alınamadı.'));
     return res.json();
   },
 
@@ -301,18 +336,113 @@ export const apiService = {
     return res.json();
   },
 
+  async updateAdminVideo(
+    token: string,
+    videoId: string,
+    payload: { title?: string; sector?: string; duration_seconds?: number; is_active?: boolean; order_index?: number }
+  ): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/admin/videos/${videoId}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error(await readApiError(res, 'Video güncellenemedi.'));
+    return res.json();
+  },
+
+  async deleteAdminVideo(token: string, videoId: string): Promise<{ message: string }> {
+    const res = await fetch(`${API_BASE}/api/admin/videos/${videoId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error(await readApiError(res, 'Video silinemedi.'));
+    return res.json();
+  },
+
+  async getAdminSettings(token: string): Promise<{
+    consent_text: string;
+    researcher_contact: string;
+    min_calibration_score: number;
+    min_valid_sample_ratio: number;
+    allow_mobile_devices: boolean;
+  }> {
+    const res = await fetch(`${API_BASE}/api/admin/settings`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error(await readApiError(res, 'Ayarlar alınamadı.'));
+    return res.json();
+  },
+
+  async updateAdminSettings(
+    token: string,
+    payload: {
+      consent_text?: string;
+      researcher_contact?: string;
+      min_calibration_score?: number;
+      min_valid_sample_ratio?: number;
+      allow_mobile_devices?: boolean;
+    }
+  ): Promise<{ message: string }> {
+    const res = await fetch(`${API_BASE}/api/admin/settings`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error(await readApiError(res, 'Ayarlar kaydedilemedi.'));
+    return res.json();
+  },
+
   getVideoUrl(filename: string): string {
     return `${API_BASE}/data/videos/${encodeURIComponent(filename)}`;
   },
 
-  async getHeatmapData(token: string, videoId: string, gender?: string): Promise<any> {
+  async getHeatmapData(
+    token: string,
+    videoId: string,
+    gender?: string,
+    dateFrom?: string,
+    dateTo?: string
+  ): Promise<any> {
     const params = new URLSearchParams({ video_id: videoId });
     if (gender && gender !== 'all') params.append('gender', gender);
+    if (dateFrom) params.append('date_from', dateFrom);
+    if (dateTo) params.append('date_to', dateTo);
     const res = await fetch(`${API_BASE}/api/admin/heatmap-data?${params.toString()}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!res.ok) throw new Error('Isı haritası verisi alınamadı.');
+    if (!res.ok) throw new Error(await readApiError(res, 'Isı haritası verisi alınamadı.'));
     return res.json();
+  },
+
+  async runAnalysis(token: string, includeGenderMl: boolean = false): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/admin/analysis/run?include_gender_ml=${includeGenderMl}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error(await readApiError(res, 'Analiz çalıştırılamadı.'));
+    return res.json();
+  },
+
+  async getAnalysisHtmlReport(token: string): Promise<string> {
+    const res = await fetch(`${API_BASE}/api/admin/analysis/report/html`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error(await readApiError(res, 'HTML raporu alınamadı.'));
+    return res.text();
+  },
+
+  async downloadAnalysisCsv(token: string, reportType: string): Promise<Blob> {
+    const res = await fetch(`${API_BASE}/api/admin/analysis/report/csv/${reportType}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error(await readApiError(res, 'Analiz CSV dosyası indirilemedi.'));
+    return res.blob();
   },
 
   async downloadExportCsv(token: string, reportType: string): Promise<Blob> {

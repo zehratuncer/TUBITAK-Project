@@ -192,3 +192,23 @@ class DerivedFeature(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     trial = relationship("Trial", back_populates="derived_features")
+
+
+class SystemSetting(Base):
+    __tablename__ = "system_settings"
+
+    key = Column(String(100), primary_key=True)
+    value = Column(Text, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class QualityAuditLog(Base):
+    __tablename__ = "quality_audit_logs"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    session_id = Column(String(36), ForeignKey("sessions.id"), index=True, nullable=False)
+    admin_username = Column(String(50), nullable=False)
+    old_status = Column(String(30), nullable=True)
+    new_status = Column(String(30), nullable=False)
+    notes = Column(Text, nullable=True)
+    changed_at = Column(DateTime, default=datetime.utcnow)

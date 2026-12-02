@@ -8,12 +8,16 @@ import type { CalibrationSample, CalibrationTarget } from '../types/eyetracking'
 export class CalibrationModel {
   private weightsX: number[] = [];
   private weightsY: number[] = [];
+  private featureMeans: number[] = [];
+  private featureStds: number[] = [];
   private isTrained: boolean = false;
-  private ridgeLambda: number = 0.15;
+  // Standardize edilmiş özellikler (varyans=1, toplam ~250) için hafif Ridge cezası;
+  // bias terimi (indeks 0) cezalandırılmaz, böylece kenarlara bakış merkeze çekilmez.
+  private ridgeLambda: number = 1.0;
 
   public static generateNinePoints(screenWidth: number, screenHeight: number): CalibrationTarget[] {
-    const marginX = screenWidth * 0.12;
-    const marginY = screenHeight * 0.12;
+    const marginX = screenWidth * 0.08;
+    const marginY = screenHeight * 0.08;
     const xCoords = [marginX, screenWidth / 2, screenWidth - marginX];
     const yCoords = [marginY, screenHeight / 2, screenHeight - marginY];
 
@@ -44,13 +48,33 @@ export class CalibrationModel {
     const n = samples.length;
     const m = samples[0].features.length;
 
-    // X Matrisi (n x m) — normalize edilmiş hedeflerle (0..1) eğitilir;
-    // böylece pencere/tam ekran çözünürlük değişimlerinde sapma ve köşeye sıkışma önlenir.
-    const X: number[][] = samples.map(s => s.features);
+    // Özellik ölçekleme (Z-score standardizasyonu, indeks 0 bias terimi hariç)
+    // İris oranları (~0.001 varyans) ile kafa açısı (~100 varyans) arasındaki ölçek farkını giderir.
+    this.featureMeans = new Array(m).fill(0);
+    this.featureStds = new Array(m).fill(1);
+    for (let j = 1; j < m; j++) {
+      let mean = 0;
+      for (let k = 0; k < n; k++) mean += samples[k].features[j];
+      mean /= n;
+      let variance = 0;
+      for (let k = 0; k < n; k++) {
+        const diff = samples[k].features[j] - mean;
+        variance += diff * diff;
+      }
+      const std = Math.sqrt(variance / n);
+      this.featureMeans[j] = mean;
+      this.featureStds[j] = std > 1e-6 ? std : 1.0;
+    }
+
+    const standardize = (feat: number[]): number[] =>
+      feat.map((val, j) => (j === 0 ? 1.0 : (val - this.featureMeans[j]) / this.featureStds[j]));
+
+    // X Matrisi (n x m) — standardize edilmiş özellikler ve normalize hedefler (0..1)
+    const X: number[][] = samples.map(s => standardize(s.features));
     const Y_x: number[] = samples.map(s => s.target.xNormalized);
     const Y_y: number[] = samples.map(s => s.target.yNormalized);
 
-    // X^T * X (m x m)
+    // X^T * X (m x m) — bias terimine (i === 0) Ridge cezası uygulanmaz
     const XtX: number[][] = Array.from({ length: m }, () => new Array(m).fill(0));
     for (let i = 0; i < m; i++) {
       for (let j = 0; j < m; j++) {
@@ -58,7 +82,8 @@ export class CalibrationModel {
         for (let k = 0; k < n; k++) {
           sum += X[k][i] * X[k][j];
         }
-        XtX[i][j] = sum + (i === j ? this.ridgeLambda : 0);
+        const penalty = i === j && i > 0 ? this.ridgeLambda : 0;
+        XtX[i][j] = sum + penalty;
       }
     }
 
@@ -118,8 +143,12 @@ export class CalibrationModel {
     let normX = 0;
     let normY = 0;
     for (let i = 0; i < features.length; i++) {
-      normX += (this.weightsX[i] || 0) * features[i];
-      normY += (this.weightsY[i] || 0) * features[i];
+      const scaledVal =
+        i === 0
+          ? 1.0
+          : (features[i] - (this.featureMeans[i] || 0)) / (this.featureStds[i] || 1.0);
+      normX += (this.weightsX[i] || 0) * scaledVal;
+      normY += (this.weightsY[i] || 0) * scaledVal;
     }
 
     // Ekran sınırlarına klampleme (0..1)

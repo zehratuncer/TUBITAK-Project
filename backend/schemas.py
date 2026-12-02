@@ -80,6 +80,20 @@ class VideoBase(BaseModel):
 class VideoCreate(VideoBase):
     pass
 
+class VideoUpdate(BaseModel):
+    title: Optional[str] = None
+    sector: Optional[str] = None
+    duration_seconds: Optional[float] = None
+    is_active: Optional[bool] = None
+    order_index: Optional[int] = None
+
+class SystemSettingsPayload(BaseModel):
+    consent_text: Optional[str] = None
+    researcher_contact: Optional[str] = None
+    min_calibration_score: Optional[float] = None
+    min_valid_sample_ratio: Optional[float] = None
+    allow_mobile_devices: Optional[bool] = None
+
 class VideoResponse(VideoBase):
     id: str
     created_at: datetime

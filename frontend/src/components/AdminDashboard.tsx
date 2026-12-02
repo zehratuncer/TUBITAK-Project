@@ -12,8 +12,17 @@ import {
   AlertTriangle,
   Plus,
   RefreshCw,
+  Eye,
+  BarChart3,
+  Sliders,
+  Columns2,
+  Power,
 } from 'lucide-react';
 import { apiService } from '../services/apiService';
+import { SessionDetailModal } from './SessionDetailModal';
+import { AnalysisTab } from './AnalysisTab';
+import { SettingsTab } from './SettingsTab';
+import { HeatmapComparisonView } from './HeatmapComparisonView';
 
 interface AdminDashboardProps {
   onBackToExperiment: () => void;
@@ -32,12 +41,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
   const [pwMsg, setPwMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Tab yönetimi
-  const [currentTab, setCurrentTab] = useState<'sessions' | 'videos' | 'heatmap' | 'export' | 'security'>('sessions');
+  const [currentTab, setCurrentTab] = useState<'sessions' | 'videos' | 'heatmap' | 'analysis' | 'export' | 'settings' | 'security'>('sessions');
 
   // Oturumlar
   const [sessions, setSessions] = useState<any[]>([]);
   const [filterGender, setFilterGender] = useState<string>('');
   const [filterQuality, setFilterQuality] = useState<string>('');
+  const [filterDateFrom, setFilterDateFrom] = useState<string>('');
+  const [filterDateTo, setFilterDateTo] = useState<string>('');
+  const [filterVideoId, setFilterVideoId] = useState<string>('');
+  const [filterSector, setFilterSector] = useState<string>('');
+  const [selectedSessionDetail, setSelectedSessionDetail] = useState<any | null>(null);
   const [loadingSessions, setLoadingSessions] = useState<boolean>(false);
   const [dashboardError, setDashboardError] = useState<string | null>(null);
 
@@ -56,6 +70,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
   // Isı Haritası
   const [selectedHeatmapVid, setSelectedHeatmapVid] = useState<string>('');
   const [heatmapGender, setHeatmapGender] = useState<string>('all');
+  const [heatmapDateFrom, setHeatmapDateFrom] = useState<string>('');
+  const [heatmapDateTo, setHeatmapDateTo] = useState<string>('');
+  const [heatmapCompareMode, setHeatmapCompareMode] = useState<boolean>(false);
+  const [femaleHeatmapData, setFemaleHeatmapData] = useState<any | null>(null);
+  const [maleHeatmapData, setMaleHeatmapData] = useState<any | null>(null);
   const [heatmapData, setHeatmapData] = useState<any | null>(null);
   const [heatmapMode, setHeatmapMode] = useState<'all' | 'sync'>('sync');
   const [heatmapVideoTimeMs, setHeatmapVideoTimeMs] = useState<number>(0);
@@ -123,6 +142,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
       const data = await apiService.getAdminSessions(token, {
         gender: filterGender || undefined,
         quality: filterQuality || undefined,
+        date_from: filterDateFrom || undefined,
+        date_to: filterDateTo || undefined,
+        video_id: filterVideoId || undefined,
+        sector: filterSector || undefined,
       });
       setSessions(data);
     } catch (err) {
@@ -163,7 +186,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
       loadVideos();
       loadAvailableVideoFiles();
     }
-  }, [token, filterGender, filterQuality]);
+  }, [token, filterGender, filterQuality, filterDateFrom, filterDateTo, filterVideoId, filterSector]);
 
   // Seçili video yoksa veya silindiyse ilk videoyu otomatik seç
   useEffect(() => {
@@ -181,9 +204,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
       setLoadingHeatmap(true);
       setHeatmapError(null);
       try {
-        const res = await apiService.getHeatmapData(token!, selectedHeatmapVid, heatmapGender);
-        if (active) {
-          setHeatmapData(res);
+        if (heatmapCompareMode) {
+          const [fRes, mRes] = await Promise.all([
+            apiService.getHeatmapData(token!, selectedHeatmapVid, 'kadin', heatmapDateFrom || undefined, heatmapDateTo || undefined),
+            apiService.getHeatmapData(token!, selectedHeatmapVid, 'erkek', heatmapDateFrom || undefined, heatmapDateTo || undefined),
+          ]);
+          if (active) {
+            setFemaleHeatmapData(fRes);
+            setMaleHeatmapData(mRes);
+          }
+        } else {
+          const res = await apiService.getHeatmapData(
+            token!,
+            selectedHeatmapVid,
+            heatmapGender,
+            heatmapDateFrom || undefined,
+            heatmapDateTo || undefined
+          );
+          if (active) {
+            setHeatmapData(res);
+          }
         }
       } catch (err: any) {
         if (active) {
@@ -204,7 +244,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
     return () => {
       active = false;
     };
-  }, [token, selectedHeatmapVid, heatmapGender, currentTab, heatmapReloadKey]);
+  }, [token, selectedHeatmapVid, heatmapGender, heatmapDateFrom, heatmapDateTo, heatmapCompareMode, currentTab, heatmapReloadKey]);
 
   // Canvas üzerine yoğunluk-normalize termal ısı haritası + kırmızı odak noktaları çizimi
   const renderHeatmapCanvas = (
@@ -452,6 +492,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
     }
   };
 
+  const handleOpenSessionDetail = async (sessionId: string) => {
+    if (!token) return;
+    try {
+      const detail = await apiService.getSessionDetail(token, sessionId);
+      setSelectedSessionDetail(detail);
+    } catch (err: any) {
+      alert(err?.message || 'Oturum detayı yüklenemedi.');
+    }
+  };
+
+  const handleToggleVideoActive = async (video: any) => {
+    if (!token) return;
+    try {
+      await apiService.updateAdminVideo(token, video.id, { is_active: !video.is_active });
+      await loadVideos();
+    } catch (err: any) {
+      alert(err?.message || 'Video durumu güncellenemedi.');
+    }
+  };
+
+  const handleDeleteVideo = async (video: any) => {
+    if (!token) return;
+    if (!confirm(`"${video.title}" videosu deney listesinden kaldırılacak (kayıtlı deneme varsa pasife alınacak). Onaylıyor musunuz?`)) {
+      return;
+    }
+    try {
+      const res = await apiService.deleteAdminVideo(token, video.id);
+      await loadVideos();
+      setSyncMessage(res.message);
+    } catch (err: any) {
+      alert(err?.message || 'Video silinemedi.');
+    }
+  };
+
   const handleDeleteAllSessions = async () => {
     if (!token || sessions.length === 0) return;
     const confirmed = confirm(
@@ -663,7 +737,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
           { id: 'sessions', label: 'Katılımcı Oturumları', icon: Users },
           { id: 'videos', label: 'Video & Deney Yönetimi', icon: Video },
           { id: 'heatmap', label: 'Isı Haritası Görselleştirme', icon: Flame },
+          { id: 'analysis', label: 'Analiz & ML', icon: BarChart3 },
           { id: 'export', label: 'CSV Veri İndirme', icon: Download },
+          { id: 'settings', label: 'Deney Ayarları', icon: Sliders },
           { id: 'security', label: 'Güvenlik & Şifre', icon: KeyRound },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -701,28 +777,66 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
             </h2>
 
             {/* Filtreler */}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <select
                 value={filterGender}
                 onChange={(e) => setFilterGender(e.target.value)}
-                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white"
+                className="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"
               >
                 <option value="">Tüm Cinsiyetler</option>
                 <option value="kadin">Kadın</option>
                 <option value="erkek">Erkek</option>
                 <option value="diger">Diğer</option>
+                <option value="belirtmek_istemiyorum">Belirtmek İstemiyorum</option>
               </select>
 
               <select
                 value={filterQuality}
                 onChange={(e) => setFilterQuality(e.target.value)}
-                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white"
+                className="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"
               >
                 <option value="">Tüm Kaliteler</option>
                 <option value="gecerli">Geçerli</option>
                 <option value="inceleme_gerekli">İnceleme Gerekli</option>
                 <option value="gecersiz">Geçersiz</option>
               </select>
+
+              <select
+                value={filterSector}
+                onChange={(e) => setFilterSector(e.target.value)}
+                className="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"
+              >
+                <option value="">Tüm Sektörler</option>
+                {Array.from(new Set(videos.map((v) => v.sector))).map((sec) => (
+                  <option key={sec} value={sec}>{sec}</option>
+                ))}
+              </select>
+
+              <select
+                value={filterVideoId}
+                onChange={(e) => setFilterVideoId(e.target.value)}
+                className="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"
+              >
+                <option value="">Tüm Videolar</option>
+                {videos.map((v) => (
+                  <option key={v.id} value={v.id}>{v.title}</option>
+                ))}
+              </select>
+
+              <input
+                type="date"
+                value={filterDateFrom}
+                onChange={(e) => setFilterDateFrom(e.target.value)}
+                title="Başlangıç Tarihi"
+                className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white"
+              />
+              <input
+                type="date"
+                value={filterDateTo}
+                onChange={(e) => setFilterDateTo(e.target.value)}
+                title="Bitiş Tarihi"
+                className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white"
+              />
 
               <button
                 onClick={loadSessions}
@@ -792,7 +906,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
                         <option value="gecersiz">Geçersiz</option>
                       </select>
                     </td>
-                    <td className="py-3 px-3">
+                    <td className="py-3 px-3 flex items-center gap-1.5">
+                      <button
+                        onClick={() => handleOpenSessionDetail(s.session_id)}
+                        className="p-1.5 text-indigo-400 hover:bg-indigo-500/10 rounded-lg transition cursor-pointer"
+                        title="Oturum Detayı"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
                       <button
                         onClick={() => handleDeleteSession(s.session_id, s.participant_code)}
                         className="p-1.5 text-rose-400 hover:bg-rose-500/10 rounded-lg transition cursor-pointer"
@@ -853,16 +974,41 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
             {videos.map((v) => (
               <div
                 key={v.id}
-                className="bg-slate-900/60 border border-slate-700/60 p-4 rounded-xl space-y-2"
+                className={`bg-slate-900/60 border p-4 rounded-xl space-y-2.5 ${
+                  v.is_active ? 'border-slate-700/60' : 'border-slate-800 opacity-60'
+                }`}
               >
-                <div className="flex justify-between items-start">
+                <div className="flex justify-between items-start gap-2">
                   <span className="text-[10px] uppercase font-mono px-2 py-0.5 bg-indigo-500/10 text-indigo-400 rounded">
                     {v.sector}
                   </span>
-                  <span className="text-xs text-slate-400">~{v.duration_seconds} sn</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`text-[10px] px-2 py-0.5 rounded font-semibold ${v.is_active ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-700 text-slate-400'}`}>
+                      {v.is_active ? 'Aktif' : 'Pasif'}
+                    </span>
+                    <span className="text-xs text-slate-400">~{v.duration_seconds} sn</span>
+                  </div>
                 </div>
                 <h3 className="text-sm font-bold text-white">{v.title}</h3>
                 <p className="text-xs font-mono text-slate-400 truncate">{v.filename}</p>
+                <div className="flex items-center gap-2 pt-1 border-t border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleVideoActive(v)}
+                    className="flex-1 py-1.5 px-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-[11px] font-medium flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <Power className="w-3.5 h-3.5" />
+                    <span>{v.is_active ? 'Pasif Yap' : 'Aktif Yap'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteVideo(v)}
+                    className="p-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-lg cursor-pointer"
+                    title="Videoyu Kaldır"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -996,12 +1142,43 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
               <select
                 value={heatmapGender}
                 onChange={(e) => setHeatmapGender(e.target.value)}
-                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white"
+                disabled={heatmapCompareMode}
+                className="bg-slate-900 border border-slate-700 disabled:opacity-40 rounded-lg px-3 py-1.5 text-xs text-white"
               >
                 <option value="all">Tüm Katılımcılar</option>
                 <option value="kadin">Kadın Katılımcılar</option>
                 <option value="erkek">Erkek Katılımcılar</option>
+                <option value="diger">Diğer</option>
+                <option value="belirtmek_istemiyorum">Belirtmek İstemiyorum</option>
               </select>
+
+              <input
+                type="date"
+                value={heatmapDateFrom}
+                onChange={(e) => setHeatmapDateFrom(e.target.value)}
+                title="Başlangıç Tarihi"
+                className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white"
+              />
+              <input
+                type="date"
+                value={heatmapDateTo}
+                onChange={(e) => setHeatmapDateTo(e.target.value)}
+                title="Bitiş Tarihi"
+                className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white"
+              />
+
+              <button
+                type="button"
+                onClick={() => setHeatmapCompareMode((v) => !v)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer border transition ${
+                  heatmapCompareMode
+                    ? 'bg-pink-600/25 border-pink-500/50 text-pink-200'
+                    : 'bg-slate-900 border-slate-700 text-slate-300 hover:text-white'
+                }`}
+              >
+                <Columns2 className="w-3.5 h-3.5" />
+                <span>Kadın / Erkek Yan Yana</span>
+              </button>
 
               <div className="flex bg-slate-900 border border-slate-700 rounded-lg p-0.5 text-xs">
                 <button
@@ -1050,30 +1227,65 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
             </div>
           )}
 
-          {/* Metrik Özet Kartları */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
-              <span className="text-xs text-slate-400">İncelenen Bakış Noktası Sayısı</span>
-              <div className="text-2xl font-bold text-indigo-400 mt-1">
-                {heatmapData?.sample_count ?? 0}
-              </div>
-            </div>
-            <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
-              <span className="text-xs text-slate-400">Ortalama Göreli Pupil İndeksi</span>
-              <div className="text-2xl font-bold text-emerald-400 mt-1">
-                {heatmapData?.average_pupil_index ?? 'Ölçülmedi'}
-              </div>
-            </div>
-            <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
-              <span className="text-xs text-slate-400">Demografik Filtre Grubu</span>
-              <div className="text-2xl font-bold text-amber-400 mt-1 capitalize">
-                {heatmapGender === 'all' ? 'Tümü' : heatmapGender}
-              </div>
-            </div>
-          </div>
+          {/* Metrik Özet Kartları (Tekli Görünümde) */}
+          {!heatmapCompareMode && (
+            <>
+              {heatmapData?.insufficient_sample && (
+                <div className="px-4 py-2.5 rounded-xl text-xs bg-amber-500/10 border border-amber-500/30 text-amber-200 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                  <span>
+                    Yetersiz örneklem (n = {heatmapData?.participant_count ?? 0} katılımcı). İstatistiksel grup yorumu için en az 3 katılımcı önerilir.
+                  </span>
+                </div>
+              )}
 
-          {/* Video Üzerine Binen Termal Isı Haritası */}
-          {(() => {
+              <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
+                <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/60">
+                  <span className="text-[11px] text-slate-400">Katılımcı Sayısı</span>
+                  <div className="text-xl font-bold text-white mt-1">{heatmapData?.participant_count ?? 0}</div>
+                </div>
+                <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/60">
+                  <span className="text-[11px] text-slate-400">Geçerli Veri Oranı</span>
+                  <div className="text-xl font-bold text-emerald-400 mt-1">
+                    %{Math.round((heatmapData?.valid_sample_ratio ?? 0) * 100)}
+                  </div>
+                </div>
+                <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/60">
+                  <span className="text-[11px] text-slate-400">Ort. Fiksasyon</span>
+                  <div className="text-xl font-bold text-indigo-400 mt-1">
+                    {heatmapData?.avg_fixation_duration_ms ?? 0} ms
+                  </div>
+                </div>
+                <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/60">
+                  <span className="text-[11px] text-slate-400">Toplam Fiksasyon</span>
+                  <div className="text-xl font-bold text-sky-400 mt-1">
+                    {heatmapData?.total_fixations_count ?? 0}
+                  </div>
+                </div>
+                <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/60">
+                  <span className="text-[11px] text-slate-400">Göz Kırpma</span>
+                  <div className="text-xl font-bold text-amber-400 mt-1">
+                    {heatmapData?.total_blink_count ?? 0}
+                  </div>
+                </div>
+                <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/60">
+                  <span className="text-[11px] text-slate-400">Bakış Örneği</span>
+                  <div className="text-xl font-bold text-slate-200 mt-1">
+                    {heatmapData?.sample_count ?? 0}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Yan Yana Karşılaştırma veya Tekli Video Üzeri Isı Haritası */}
+          {heatmapCompareMode ? (
+            <HeatmapComparisonView
+              video={videos.find((v) => v.id === selectedHeatmapVid)}
+              femaleData={femaleHeatmapData}
+              maleData={maleHeatmapData}
+            />
+          ) : (() => {
             const activeVideo = videos.find((v) => v.id === selectedHeatmapVid);
             return (
               <div className="space-y-3">
@@ -1167,6 +1379,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToExperime
           })()}
         </div>
       )}
+
+      {/* SEKME 4: ANALİZ & ML */}
+      {currentTab === 'analysis' && token && <AnalysisTab token={token} />}
+
+      {/* SEKME 5: DENEY AYARLARI */}
+      {currentTab === 'settings' && token && <SettingsTab token={token} />}
+
+      {/* Oturum Detay Modalı */}
+      <SessionDetailModal
+        detail={selectedSessionDetail}
+        onClose={() => setSelectedSessionDetail(null)}
+      />
 
       {/* SEKME 4: CSV İNDİRME */}
       {currentTab === 'export' && (

@@ -50,6 +50,7 @@ def download_analysis_csv(
         "descriptives": "statistical_descriptives.csv",
         "ttests": "statistical_ttests_gender.csv",
         "assumptions": "statistical_assumptions.csv",
+        "survey_preferences": "statistical_survey_preferences.csv",
         "ml_evaluation": "ml_model_evaluation.csv"
     }
     if report_type not in valid_files:

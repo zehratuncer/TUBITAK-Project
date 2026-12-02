@@ -5,7 +5,7 @@ import random
 from datetime import datetime
 
 from backend.database import get_db
-from backend.models import Participant, Session as DbSession, Video, Trial, GazeSample, SurveyResponse, QualityEvent
+from backend.models import Participant, Session as DbSession, Video, Trial, GazeSample, SurveyResponse, QualityEvent, SystemSetting
 from backend.algorithms.trial_processor import process_trial_metrics
 from backend.schemas import (
     ParticipantCreate, ParticipantResponse,
@@ -20,6 +20,28 @@ router = APIRouter(prefix="/api/experiment", tags=["Experiment Flow"])
 def generate_participant_code() -> str:
     # Rastgele anonim katılımcı kimliği (Kişisel veri barındırmaz)
     return f"P-{random.randint(10000, 99999)}"
+
+DEFAULT_CONSENT_TEXT = (
+    "Bu çalışma, nöropazarlama kapsamında reklam videolarına yönelik görsel dikkat örüntülerini incelemektedir. "
+    "Tahmini süre en fazla 12 dakikadır. Web kameranız yalnızca göz hareketi ve bakış koordinatlarını tarayıcınızda "
+    "anlık olarak sayısal verilere dönüştürmek için kullanılır; ham kamera görüntüsü hiçbir koşulda kaydedilmez veya "
+    "sunucuya gönderilmez. Katılım tamamen gönüllüdür, dilediğiniz an ayrılabilir ve anonim kimliğinizle verilerinizin "
+    "silinmesini talep edebilirsiniz."
+)
+DEFAULT_RESEARCHER_CONTACT = "eyetracking-research@university.edu"
+
+
+@router.get("/settings")
+def get_public_experiment_settings(db: Session = Depends(get_db)):
+    rows = {s.key: s.value for s in db.query(SystemSetting).all()}
+    return {
+        "consent_text": rows.get("consent_text", DEFAULT_CONSENT_TEXT),
+        "researcher_contact": rows.get("researcher_contact", DEFAULT_RESEARCHER_CONTACT),
+        "min_calibration_score": float(rows.get("min_calibration_score", "80")),
+        "min_valid_sample_ratio": float(rows.get("min_valid_sample_ratio", "0.70")),
+        "allow_mobile_devices": rows.get("allow_mobile_devices", "true").lower() == "true",
+    }
+
 
 @router.post("/participant", response_model=ParticipantResponse)
 def register_participant(data: ParticipantCreate, db: Session = Depends(get_db)):

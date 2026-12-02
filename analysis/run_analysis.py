@@ -22,7 +22,8 @@ from analysis.statistical_tests import (
     run_normality_and_homogeneity,
     run_group_comparison_ttests,
     run_anova_tests,
-    run_manova
+    run_manova,
+    run_sector_and_video_preference_analysis
 )
 from analysis.attention_classifier import prepare_ml_data, train_and_evaluate_models
 from analysis.report_generator import generate_csv_reports, generate_html_report
@@ -40,16 +41,26 @@ def run_full_analysis(
     """
     os.makedirs(output_dir, exist_ok=True)
     
-    # 1. Load Data
+    # 1. Load Data & Dynamic Quality Thresholds from SystemSetting
+    min_calib = 80.0
+    min_valid_ratio = 0.70
     if df is None:
         if db is None:
             db_session = SessionLocal()
             try:
                 raw_df = load_dataset_from_db(db_session)
+                from backend.models import SystemSetting
+                settings_map = {s.key: s.value for s in db_session.query(SystemSetting).all()}
+                min_calib = float(settings_map.get("min_calibration_score", "80.0"))
+                min_valid_ratio = float(settings_map.get("min_valid_sample_ratio", "0.70"))
             finally:
                 db_session.close()
         else:
             raw_df = load_dataset_from_db(db)
+            from backend.models import SystemSetting
+            settings_map = {s.key: s.value for s in db.query(SystemSetting).all()}
+            min_calib = float(settings_map.get("min_calibration_score", "80.0"))
+            min_valid_ratio = float(settings_map.get("min_valid_sample_ratio", "0.70"))
     else:
         raw_df = df.copy()
 
@@ -60,13 +71,33 @@ def run_full_analysis(
         }
 
     # 2. Clean & Filter Data
-    filtered_df, audit_log = clean_and_filter_data(raw_df)
+    filtered_df, audit_log = clean_and_filter_data(
+        raw_df,
+        min_calibration_score=min_calib,
+        min_valid_sample_ratio=min_valid_ratio,
+    )
 
     if filtered_df.empty:
+        msg = (
+            f"Filtreleme kriterleri (kalibrasyon >= %{min_calib:g}, "
+            f"geçerli örnek >= %{round(min_valid_ratio * 100)}) sonrasında geçerli kayıt kalmadı."
+        )
+        # Dışlama denetim raporunu yine de HTML olarak üret ki "Raporu Aç" 404 vermesin
+        html_report_path = os.path.join(output_dir, "analysis_report.html")
+        try:
+            generate_html_report(
+                audit_log,
+                {"descriptive_stats": {}, "normality_homogeneity": {}, "group_ttests": {}, "anova": {}, "manova": {}},
+                {"status": "filtrelendi_bos", "message": msg},
+                html_report_path,
+            )
+        except Exception:
+            pass
         return {
             "status": "filtrelendi_bos",
             "audit_log": audit_log,
-            "message": "Filtreleme kriterleri (kalibrasyon >= %80, geçerli örnek >= %70) sonrasında kayıt kalmadı."
+            "message": msg,
+            "generated_reports": {"html": html_report_path},
         }
 
     # 3. Statistical Inference
@@ -75,13 +106,15 @@ def run_full_analysis(
     ttests = run_group_comparison_ttests(filtered_df)
     anova = run_anova_tests(filtered_df)
     manova = run_manova(filtered_df)
+    survey_preferences = run_sector_and_video_preference_analysis(filtered_df)
 
     stats_results = {
         "descriptive_stats": descriptives,
         "normality_homogeneity": normality,
         "group_ttests": ttests,
         "anova": anova,
-        "manova": manova
+        "manova": manova,
+        "survey_preferences": survey_preferences
     }
 
     # 4. ML Attention Classification
