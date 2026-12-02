@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { EyeTrackingEngine } from './services/eyeTrackingEngine';
 import {
   apiService,
@@ -28,10 +28,33 @@ type ExperimentStep =
 function App() {
   const engine = useMemo(() => new EyeTrackingEngine(), []);
 
-  const [step, setStep] = useState<ExperimentStep>('consent');
+  const [step, setStep] = useState<ExperimentStep>(() =>
+    window.location.pathname.startsWith('/admin') ? 'admin' : 'consent'
+  );
+  const [publicSettings, setPublicSettings] = useState<{
+    consent_text: string;
+    researcher_contact: string;
+    allow_mobile_devices: boolean;
+  } | null>(null);
   const [participant, setParticipant] = useState<ParticipantResponse | null>(null);
   const [session, setSession] = useState<SessionResponse | null>(null);
   const [videoStream, setVideoStream] = useState<MediaStream | null>(null);
+
+  useEffect(() => {
+    apiService
+      .getPublicSettings()
+      .then((s) => setPublicSettings(s))
+      .catch(() => {});
+  }, [step]);
+
+  const navigateStep = (next: ExperimentStep) => {
+    setStep(next);
+    if (next === 'admin') {
+      window.history.replaceState({}, '', '/admin/login');
+    } else if (window.location.pathname.startsWith('/admin')) {
+      window.history.replaceState({}, '', '/');
+    }
+  };
 
   // Video denemeleri listesi
   const [trials, setTrials] = useState<VideoTrialItem[]>([]);
@@ -138,7 +161,7 @@ function App() {
       {step !== 'video_watch' && step !== 'calibration' && (
         <div className="absolute top-4 right-4 z-40">
           <button
-            onClick={() => setStep(step === 'admin' ? 'consent' : 'admin')}
+            onClick={() => navigateStep(step === 'admin' ? 'consent' : 'admin')}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/80 rounded-xl text-xs font-medium transition cursor-pointer backdrop-blur"
           >
             <Shield className="w-3.5 h-3.5 text-indigo-400" />
@@ -148,13 +171,15 @@ function App() {
       )}
 
       {step === 'admin' && (
-        <AdminDashboard onBackToExperiment={() => setStep('consent')} />
+        <AdminDashboard onBackToExperiment={() => navigateStep('consent')} />
       )}
 
       {step === 'consent' && (
         <ConsentScreen
           onComplete={handleConsentComplete}
           onRegister={handleRegisterParticipant}
+          customConsentText={publicSettings?.consent_text}
+          allowMobileDevices={publicSettings?.allow_mobile_devices ?? true}
         />
       )}
 
@@ -193,7 +218,11 @@ function App() {
       )}
 
       {step === 'completed' && (
-        <CompletionScreen participant={participant} onRestart={handleRestart} />
+        <CompletionScreen
+          participant={participant}
+          onRestart={handleRestart}
+          researcherContact={publicSettings?.researcher_contact}
+        />
       )}
     </div>
   );

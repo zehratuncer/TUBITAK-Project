@@ -5,17 +5,33 @@ import type { ParticipantResponse } from '../services/apiService';
 interface ConsentProps {
   onComplete: (data: { participant: ParticipantResponse; consent: boolean }) => void;
   onRegister: (gender: string, ageGroup: string) => Promise<ParticipantResponse>;
+  customConsentText?: string;
+  allowMobileDevices?: boolean;
 }
 
-export const ConsentScreen: React.FC<ConsentProps> = ({ onComplete, onRegister }) => {
+export const ConsentScreen: React.FC<ConsentProps> = ({
+  onComplete,
+  onRegister,
+  customConsentText,
+  allowMobileDevices = true,
+}) => {
   const [consentGiven, setConsentGiven] = useState(false);
   const [gender, setGender] = useState('belirtmek_istemiyor');
-  const [ageGroup, setAgeGroup] = useState('25-34');
+  const [ageGroup, setAgeGroup] = useState('21-24');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const isMobileDevice =
+    typeof window !== 'undefined' &&
+    (window.innerWidth < 768 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
+  const isBlockedOnMobile = isMobileDevice && !allowMobileDevices;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isBlockedOnMobile) {
+      setError('Bu çalışma için mobil cihaz erişimi kapalıdır. Lütfen masaüstü veya dizüstü bilgisayar kullanınız.');
+      return;
+    }
     if (!consentGiven) {
       setError('Lütfen devam etmek için aydınlatılmış onam metnini onaylayınız.');
       return;
@@ -47,27 +63,51 @@ export const ConsentScreen: React.FC<ConsentProps> = ({ onComplete, onRegister }
         </div>
       </div>
 
+      {isMobileDevice && (
+        <div
+          className={`p-4 rounded-xl border text-xs flex items-start gap-2.5 ${
+            isBlockedOnMobile
+              ? 'bg-rose-500/10 border-rose-500/30 text-rose-200'
+              : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+          }`}
+        >
+          <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+          <div>
+            <strong>Mobil Cihaz Uyarısı:</strong>{' '}
+            {isBlockedOnMobile
+              ? 'Araştırmacı ayarları gereği mobil cihazlardan katılım kapalıdır. Lütfen masaüstü veya dizüstü bilgisayar kullanınız.'
+              : 'Mobil cihazlarda göz takibi ölçüm kalitesi daha düşük olabilir. En doğru sonuç için masaüstü veya dizüstü bilgisayar önerilir.'}
+          </div>
+        </div>
+      )}
+
       <div className="space-y-4 text-sm text-slate-300 leading-relaxed bg-slate-900/60 p-5 rounded-xl border border-slate-800 max-h-64 overflow-y-auto">
         <div className="flex items-start gap-2 text-indigo-300 font-semibold mb-1">
           <FileText className="w-4 h-4 mt-0.5" />
           <span>Araştırmanın Amacı ve Veri Güvenliği Taahhüdü</span>
         </div>
-        <p>
-          Bu araştırma, video reklam içeriklerinin izlenmesi sırasında kullanıcıların görsel dikkat dağılımlarını
-          incelemeyi amaçlayan akademik bir çalışmadır.
-        </p>
-        <p className="text-emerald-400 font-medium">
-          🔒 Gizlilik ve Biyometrik Veri Koruma İlkesi:
-        </p>
-        <p>
-          Web kameranız yalnızca tarayıcınız içerisinde anlık olarak göz bebeklerinin ve yüz işaret noktalarının konumunu
-          hesaplamak için kullanılır. <strong>Hiçbir koşulda ham video veya fotoğraf kaydı sunucuya gönderilmez veya diske kaydedilmez.</strong>
-          Tüm yüz tespiti yerel olarak cihazınızda gerçekleştirilir; yalnızca anonim sayısal koordinatlar kaydedilir.
-        </p>
-        <p>
-          Katılım tamamen gönüllülük esasına dayalıdır. İstediğiniz aşamada pencereyi kapatarak deneyi sonlandırabilirsiniz.
-          Size tahsis edilecek anonim kod (örneğin <code>P-XXXXX</code>) ile dilediğiniz an verilerinizin tamamen silinmesini talep edebilirsiniz.
-        </p>
+        {customConsentText ? (
+          <p className="whitespace-pre-line">{customConsentText}</p>
+        ) : (
+          <>
+            <p>
+              Bu araştırma, video reklam içeriklerinin izlenmesi sırasında kullanıcıların görsel dikkat dağılımlarını
+              incelemeyi amaçlayan akademik bir çalışmadır.
+            </p>
+            <p className="text-emerald-400 font-medium">
+              🔒 Gizlilik ve Biyometrik Veri Koruma İlkesi:
+            </p>
+            <p>
+              Web kameranız yalnızca tarayıcınız içerisinde anlık olarak göz bebeklerinin ve yüz işaret noktalarının konumunu
+              hesaplamak için kullanılır. <strong>Hiçbir koşulda ham video veya fotoğraf kaydı sunucuya gönderilmez veya diske kaydedilmez.</strong>
+              Tüm yüz tespiti yerel olarak cihazınızda gerçekleştirilir; yalnızca anonim sayısal koordinatlar kaydedilir.
+            </p>
+            <p>
+              Katılım tamamen gönüllülük esasına dayalıdır. İstediğiniz aşamada pencereyi kapatarak deneyi sonlandırabilirsiniz.
+              Size tahsis edilecek anonim kod (örneğin <code>P-XXXXX</code>) ile dilediğiniz an verilerinizin tamamen silinmesini talep edebilirsiniz.
+            </p>
+          </>
+        )}
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">

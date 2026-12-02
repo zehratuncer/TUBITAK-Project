@@ -42,7 +42,18 @@ def generate_csv_reports(
         df_norm.to_csv(p, index=False, encoding="utf-8-sig")
         generated_files["assumptions"] = p
 
-    # 4. ML model summary CSV
+    # 4. Survey Preference (Sector & Video x Gender) CSV
+    survey_prefs = stats_results.get("survey_preferences", {})
+    pref_rows = (survey_prefs.get("by_sector", []) if isinstance(survey_prefs, dict) else []) + (
+        survey_prefs.get("by_video", []) if isinstance(survey_prefs, dict) else []
+    )
+    if pref_rows:
+        df_pref = pd.DataFrame(pref_rows)
+        p = os.path.join(output_dir, "statistical_survey_preferences.csv")
+        df_pref.to_csv(p, index=False, encoding="utf-8-sig")
+        generated_files["survey_preferences"] = p
+
+    # 5. ML model summary CSV
     if "models" in ml_results and ml_results["models"]:
         rows = []
         for model_name, mdata in ml_results["models"].items():
@@ -79,6 +90,26 @@ def generate_html_report(
     ex_calib = audit_log.get("excluded_calibration", 0)
     ex_valid = audit_log.get("excluded_valid_samples", 0)
     ex_manual = audit_log.get("excluded_manual_invalid", 0)
+
+    # Build Survey Preference (Sector & Video x Gender) rows
+    survey_prefs = stats_results.get("survey_preferences", {}) if isinstance(stats_results, dict) else {}
+    pref_sector_rows = ""
+    for item in survey_prefs.get("by_sector", []):
+        k_txt = f"{item.get('mean_liking_kadin')}/5 (n={item.get('n_kadin')})" if item.get("mean_liking_kadin") is not None else "-"
+        e_txt = f"{item.get('mean_liking_erkek')}/5 (n={item.get('n_erkek')})" if item.get("mean_liking_erkek") is not None else "-"
+        p_txt = f"{item.get('p_value')}" if item.get("p_value") is not None else "n<2"
+        pref_sector_rows += f"""
+        <tr>
+            <td><strong>{item.get('name')}</strong></td>
+            <td>{item.get('mean_liking_overall', '-')}/5 (n={item.get('n_total', 0)})</td>
+            <td>{k_txt}</td>
+            <td>{e_txt}</td>
+            <td><strong>{item.get('higher_liking_group', '-')}</strong></td>
+            <td>{p_txt}</td>
+        </tr>
+        """
+    if not pref_sector_rows:
+        pref_sector_rows = '<tr><td colspan="6" class="text-muted">Sektör bazlı beğeni verisi bulunmuyor.</td></tr>'
 
     # Build T-test table rows
     ttest_rows = ""
@@ -335,6 +366,27 @@ def generate_html_report(
                     <span class="metric-lbl">Elenen: Manuel Geçersiz</span>
                 </div>
             </div>
+        </div>
+
+        <!-- 2b. Sektör Bazlı Beğeni & Dikkat Karşılaştırması -->
+        <div class="card">
+            <h2>2b. Sektör Bazlı Beğeni Anketi Karşılaştırması (Kadın vs Erkek, 1–5 Likert)</h2>
+            <p class="text-muted">Öz-bildirim anket puanları göz hareketi metriklerinden ayrı raporlanır.</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Sektör</th>
+                        <th>Genel Beğeni Ort.</th>
+                        <th>Kadın Beğeni Ort.</th>
+                        <th>Erkek Beğeni Ort.</th>
+                        <th>Daha Yüksek Beğeni</th>
+                        <th>p Değeri</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {pref_sector_rows}
+                </tbody>
+            </table>
         </div>
 
         <!-- 2. İstatistiksel Karşılaştırmalar -->

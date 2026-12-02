@@ -5,9 +5,14 @@ import type { ParticipantResponse } from '../services/apiService';
 interface CompletionProps {
   participant: ParticipantResponse | null;
   onRestart: () => void;
+  researcherContact?: string;
 }
 
-export const CompletionScreen: React.FC<CompletionProps> = ({ participant, onRestart }) => {
+export const CompletionScreen: React.FC<CompletionProps> = ({
+  participant,
+  onRestart,
+  researcherContact,
+}) => {
   return (
     <div className="max-w-2xl w-full mx-auto bg-slate-800/95 backdrop-blur border border-slate-700/80 rounded-2xl p-8 shadow-2xl space-y-6 text-center">
       <div className="w-16 h-16 bg-emerald-500/10 text-emerald-400 rounded-2xl mx-auto flex items-center justify-center">
@@ -46,7 +51,9 @@ export const CompletionScreen: React.FC<CompletionProps> = ({ participant, onRes
         </p>
         <div className="flex items-center gap-2 text-xs text-indigo-300">
           <Mail className="w-4 h-4" />
-          <span>Araştırmacı İletişim: <strong>zehratuncer1635@gmail.com</strong></span>
+          <span>
+            Araştırmacı İletişim: <strong>{researcherContact || 'zehratuncer1635@gmail.com'}</strong>
+          </span>
         </div>
       </div>
 

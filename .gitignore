@@ -39,6 +39,7 @@ data/*.db
 data/*.db-wal
 data/*.db-shm
 data/videos/*
+analysis/reports/
 !data/videos/.gitkeep
 !data/.gitkeep
 

@@ -186,18 +186,18 @@ Bu belge, `ANTIGRAVITY_EYE_TRACKING_PROMPT.md` dosyasındaki bilimsel, teknik, e
   - [x] `data/videos/kulaklik_Reklami.mp4` şu an 10 saniye; 15-30 saniye protokol standardına uyacak şekilde güncelle veya protokol dokümanında süreyi netleştir.
   - [x] Kalibrasyon ekranında (`CalibrationScreen.tsx`) her nokta için yalnızca 1.5 sn beklemek yerine yeterli geçerli yüz/bakış örneği toplanana kadar ilerlememe kontrolü ekle.
 
-- [ ] **A2 - Araştırmacı Yönetim Paneli Eksikleri (Faz 5'te `[x]` işaretli olup kısmen eksik kalanlar)**
-  - [ ] **Oturum Detay Görüntüleme:** Oturum listesinde bir satıra tıklandığında denemeleri, kalite olaylarını ve anket yanıtlarını gösteren detay modalı/ekranı ekle.
-  - [ ] **Gelişmiş Filtreleme:** Oturum listesine tarih aralığı, video ve sektör filtreleri; ısı haritasına tarih aralığı ve `diğer / belirtmek istemiyorum` filtreleri ekle.
-  - [ ] **Yan Yana Isı Haritası Karşılaştırması:** Kadın ve erkek gruplarının ısı haritalarını yan yana göster; her grup için katılımcı sayısını, geçerli veri oranını, fiksasyon süresi/sayısını, göz kırpma sayısını ve yetersiz örneklem uyarısını ekle.
-  - [ ] **Video Aktif/Pasif ve Düzenleme:** Yönetim panelinden mevcut videoları aktif/pasif yapma, başlık/sektör/süre düzenleme ve silme kontrolleri ekle.
-  - [ ] **Dinamik Deney & Sistem Ayarları:** Onam metni, araştırmacı iletişim bilgisi (`CompletionScreen.tsx`), kalite eşikleri (`%80` / `%70`) ve mobil cihaz izin ayarını yönetim panelinden düzenlenebilir hale getir.
-  - [ ] **Kalite Durumu Değişiklik Geçmişi (Audit Log):** Araştırmacının oturum kalite statüsünü değiştirdiğinde kim/ne zaman/neden değiştirdiğini veritabanında kayıt altına al.
-  - [ ] **Analiz & ML Sekmesi:** Hazır olan `/api/admin/analysis/run`, `/report/html` ve `/report/csv/{type}` uç noktalarını `AdminDashboard.tsx` arayüzüne bağla (`README.md` admin panelinden tetiklenebildiğini belirtiyor).
+- [x] **A2 - Araştırmacı Yönetim Paneli Eksikleri (Faz 5'te `[x]` işaretli olup kısmen eksik kalanlar)**
+  - [x] **Oturum Detay Görüntüleme:** Oturum listesinde bir satıra tıklandığında denemeleri, kalite olaylarını ve anket yanıtlarını gösteren detay modalı/ekranı ekle.
+  - [x] **Gelişmiş Filtreleme:** Oturum listesine tarih aralığı, video ve sektör filtreleri; ısı haritasına tarih aralığı ve `diğer / belirtmek istemiyorum` filtreleri ekle.
+  - [x] **Yan Yana Isı Haritası Karşılaştırması:** Kadın ve erkek gruplarının ısı haritalarını yan yana göster; her grup için katılımcı sayısını, geçerli veri oranını, fiksasyon süresi/sayısını, göz kırpma sayısını ve yetersiz örneklem uyarısını ekle.
+  - [x] **Video Aktif/Pasif ve Düzenleme:** Yönetim panelinden mevcut videoları aktif/pasif yapma, başlık/sektör/süre düzenleme ve silme kontrolleri ekle.
+  - [x] **Dinamik Deney & Sistem Ayarları:** Onam metni, araştırmacı iletişim bilgisi (`CompletionScreen.tsx`), kalite eşikleri (`%80` / `%70`) ve mobil cihaz izin ayarını yönetim panelinden düzenlenebilir hale getir.
+  - [x] **Kalite Durumu Değişiklik Geçmişi (Audit Log):** Araştırmacının oturum kalite statüsünü değiştirdiğinde kim/ne zaman/neden değiştirdiğini veritabanında kayıt altına al.
+  - [x] **Analiz & ML Sekmesi:** Hazır olan `/api/admin/analysis/run`, `/report/html` ve `/report/csv/{type}` uç noktalarını `AdminDashboard.tsx` arayüzüne bağla (`README.md` admin panelinden tetiklenebildiğini belirtiyor).
 
-- [ ] **A3 - Katılımcı Arayüzü & Yönlendirme Eksikleri**
-  - [ ] **Mobil Cihaz Uyarısı:** Mobil tarayıcı algılandığında `"ölçüm kalitesi daha düşük olabilir"` uyarısı ve masaüstü/laptop önerisi göster (ayarlardan mobil erişimi kapatma seçeneğiyle).
-  - [ ] **`/admin/login` Rota Desteği:** `README.md` ve `run_app.bat` içinde verilen `http://localhost:5173/admin/login` adresine doğrudan gidildiğinde yönetici giriş ekranının açılmasını sağla.
+- [x] **A3 - Katılımcı Arayüzü & Yönlendirme Eksikleri**
+  - [x] **Mobil Cihaz Uyarısı:** Mobil tarayıcı algılandığında `"ölçüm kalitesi daha düşük olabilir"` uyarısı ve masaüstü/laptop önerisi göster (ayarlardan mobil erişimi kapatma seçeneğiyle).
+  - [x] **`/admin/login` Rota Desteği:** `README.md` ve `run_app.bat` içinde verilen `http://localhost:5173/admin/login` adresine doğrudan gidildiğinde yönetici giriş ekranının açılmasını sağla.
 
 - [x] **A4 - Test İzolasyonu & Dokümantasyon Tutarsızlıkları**
   - [x] `backend/tests/test_api.py` testlerini canlı `data/eyetracking.db` yerine izole geçici bir SQLite test veritabanında çalıştır (şu an test çalıştırıldığında gerçek DB'ye sahte katılımcı ekliyor).
