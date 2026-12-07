@@ -1,6 +1,6 @@
 """
 Pipeline for loading, cleaning, and filtering eye-tracking experimental data.
-Filters based on calibration accuracy (>= 80%) and valid sample ratio (>= 70%).
+Filters based on calibration accuracy (>= 60%) and valid sample ratio (>= 70%).
 Auditable exclusion tracking ensuring no data decisions are silently executed.
 """
 
@@ -69,7 +69,7 @@ def load_dataset_from_db(db: Session) -> pd.DataFrame:
 
 def clean_and_filter_data(
     df: pd.DataFrame,
-    min_calibration_score: float = 80.0,
+    min_calibration_score: float = 60.0,
     min_valid_sample_ratio: float = 0.70,
     exclude_marked_invalid: bool = True
 ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
@@ -77,7 +77,7 @@ def clean_and_filter_data(
     Applies auditable filtering rules to trial datasets.
     
     Rules:
-    1. Exclude session if calibration_score < min_calibration_score (default 80%)
+    1. Exclude session if calibration_score < min_calibration_score (default 60%)
     2. Exclude trial if valid_sample_ratio < min_valid_sample_ratio (default 70% or 0.70)
     3. Exclude trial/session if admin marked quality_status == 'gecersiz' or trial_is_valid is False
     

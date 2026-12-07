@@ -355,7 +355,7 @@ def generate_html_report(
                 </div>
                 <div class="metric-box">
                     <span class="metric-val" style="color: #dc2626;">{ex_calib}</span>
-                    <span class="metric-lbl">Elenen: Kalibrasyon &lt; %80</span>
+                    <span class="metric-lbl">Elenen: Kalibrasyon &lt; %60</span>
                 </div>
                 <div class="metric-box">
                     <span class="metric-val" style="color: #dc2626;">{ex_valid}</span>

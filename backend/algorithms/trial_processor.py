@@ -118,8 +118,8 @@ def process_trial_metrics(trial_id: str, db: Session) -> Optional[DerivedFeature
         exclusion_reasons.append(f"Yetersiz geçerli örnek oranı: %{val_pct} (Eşik: %70.0).")
 
     # Eğer oturum kalibrasyonu başarısız ise
-    if session_obj and session_obj.calibration_score is not None and session_obj.calibration_score < 80.0:
-        exclusion_reasons.append(f"Düşük oturum kalibrasyon skoru: %{session_obj.calibration_score} (Eşik: %80.0).")
+    if session_obj and session_obj.calibration_score is not None and session_obj.calibration_score < 60.0:
+        exclusion_reasons.append(f"Düşük oturum kalibrasyon skoru: %{session_obj.calibration_score} (Eşik: %60.0).")
 
     # Yüz kaybı veya sekme değiştirme gibi kritik kalite olayları yoğunsa
     face_lost_events = (

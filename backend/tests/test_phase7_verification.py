@@ -56,7 +56,7 @@ def test_saccade_calculation_and_velocity():
 def test_data_quality_rules_and_auditing():
     """
     Validates exclusion rules:
-    - Calibration score < 80%
+    - Calibration score < 60%
     - Valid sample ratio < 70%
     - Admin marked invalid
     """
@@ -66,7 +66,7 @@ def test_data_quality_rules_and_auditing():
             "valid_sample_ratio": 0.85, "session_quality_status": "veri_gecerli", "trial_is_valid": True
         },
         {
-            "session_id": "s2", "trial_id": "t2", "calibration_score": 75.0, # Fail calib
+            "session_id": "s2", "trial_id": "t2", "calibration_score": 55.0, # Fail calib (<60%)
             "valid_sample_ratio": 0.85, "session_quality_status": "veri_gecerli", "trial_is_valid": True
         },
         {
