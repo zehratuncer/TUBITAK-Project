@@ -42,7 +42,7 @@ def run_full_analysis(
     os.makedirs(output_dir, exist_ok=True)
     
     # 1. Load Data & Dynamic Quality Thresholds from SystemSetting
-    min_calib = 80.0
+    min_calib = 60.0
     min_valid_ratio = 0.70
     if df is None:
         if db is None:
@@ -51,7 +51,7 @@ def run_full_analysis(
                 raw_df = load_dataset_from_db(db_session)
                 from backend.models import SystemSetting
                 settings_map = {s.key: s.value for s in db_session.query(SystemSetting).all()}
-                min_calib = float(settings_map.get("min_calibration_score", "80.0"))
+                min_calib = float(settings_map.get("min_calibration_score", "60.0"))
                 min_valid_ratio = float(settings_map.get("min_valid_sample_ratio", "0.70"))
             finally:
                 db_session.close()
@@ -59,7 +59,7 @@ def run_full_analysis(
             raw_df = load_dataset_from_db(db)
             from backend.models import SystemSetting
             settings_map = {s.key: s.value for s in db.query(SystemSetting).all()}
-            min_calib = float(settings_map.get("min_calibration_score", "80.0"))
+            min_calib = float(settings_map.get("min_calibration_score", "60.0"))
             min_valid_ratio = float(settings_map.get("min_valid_sample_ratio", "0.70"))
     else:
         raw_df = df.copy()

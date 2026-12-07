@@ -121,9 +121,9 @@ export class CalibrationModel {
     const score = Math.max(0, Math.min(100, Math.round(100 - (avgErrorPx / 12))));
 
     let quality: 'iyi' | 'orta' | 'yetersiz' = 'yetersiz';
-    if (score >= 80) {
+    if (score >= 75) {
       quality = 'iyi';
-    } else if (score >= 65) {
+    } else if (score >= 60) {
       quality = 'orta';
     }
 

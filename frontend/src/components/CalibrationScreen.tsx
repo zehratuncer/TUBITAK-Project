@@ -201,7 +201,7 @@ export const CalibrationScreen: React.FC<CalibrationScreenProps> = ({
 
           {result.quality === 'yetersiz' ? (
             <div className="text-xs text-rose-300 bg-rose-500/10 p-3 rounded-lg border border-rose-500/20 text-left">
-              Kalibrasyon doğruluğu %80 eşiğinin altında kaldı. Yüz hareketini en aza indirerek ve ekrana dik
+              Kalibrasyon doğruluğu %60 eşiğinin altında kaldı. Yüz hareketini en aza indirerek ve ekrana dik
               bakarak kalibrasyonu tekrarlamanız önerilir.
             </div>
           ) : (

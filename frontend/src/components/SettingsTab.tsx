@@ -9,7 +9,7 @@ interface SettingsTabProps {
 export const SettingsTab: React.FC<SettingsTabProps> = ({ token }) => {
   const [consentText, setConsentText] = useState('');
   const [researcherContact, setResearcherContact] = useState('');
-  const [minCalibrationScore, setMinCalibrationScore] = useState(80);
+  const [minCalibrationScore, setMinCalibrationScore] = useState(60);
   const [minValidSampleRatio, setMinValidSampleRatio] = useState(70);
   const [allowMobileDevices, setAllowMobileDevices] = useState(true);
   const [saving, setSaving] = useState(false);

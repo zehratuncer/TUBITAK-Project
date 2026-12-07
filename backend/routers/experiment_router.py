@@ -37,7 +37,7 @@ def get_public_experiment_settings(db: Session = Depends(get_db)):
     return {
         "consent_text": rows.get("consent_text", DEFAULT_CONSENT_TEXT),
         "researcher_contact": rows.get("researcher_contact", DEFAULT_RESEARCHER_CONTACT),
-        "min_calibration_score": float(rows.get("min_calibration_score", "80")),
+        "min_calibration_score": float(rows.get("min_calibration_score", "60")),
         "min_valid_sample_ratio": float(rows.get("min_valid_sample_ratio", "0.70")),
         "allow_mobile_devices": rows.get("allow_mobile_devices", "true").lower() == "true",
     }

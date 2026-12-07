@@ -26,7 +26,7 @@ def sample_eye_tracking_data():
     for p_idx, p_code in enumerate(participants):
         gender = genders[p_idx % 2]
         # Session calibration
-        calib_score = 88.0 if p_idx != 9 else 65.0 # P-010 has failing calibration
+        calib_score = 88.0 if p_idx != 9 else 55.0 # P-010 has failing calibration (<60%)
         
         for trial_num in range(1, 4):
             valid_ratio = 0.85 if not (p_idx == 8 and trial_num == 3) else 0.50 # failing valid sample
@@ -45,7 +45,7 @@ def sample_eye_tracking_data():
                 "age_group": "21-24",
                 "session_id": f"s-{p_code}",
                 "calibration_score": calib_score,
-                "calibration_quality": "iyi" if calib_score >= 80 else "yetersiz",
+                "calibration_quality": "iyi" if calib_score >= 60 else "yetersiz",
                 "session_quality_status": "veri_gecerli",
                 "device_type": "desktop",
                 "browser_info": "Chrome",
@@ -83,7 +83,7 @@ def sample_eye_tracking_data():
 def test_data_cleaning_and_filtering(sample_eye_tracking_data):
     df_filtered, audit = clean_and_filter_data(
         sample_eye_tracking_data,
-        min_calibration_score=80.0,
+        min_calibration_score=60.0,
         min_valid_sample_ratio=0.70
     )
     
