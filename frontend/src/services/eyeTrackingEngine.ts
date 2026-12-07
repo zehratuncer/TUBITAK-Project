@@ -12,14 +12,15 @@ export class EyeTrackingEngine {
   public async initialize(): Promise<void> {
     if (this.isInitialized) return;
 
+    const localWasmPath = '/mediapipe/wasm';
+    const localModelPath = '/mediapipe/face_landmarker.task';
+
     try {
-      const vision = await FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm'
-      );
+      const vision = await FilesetResolver.forVisionTasks(localWasmPath);
 
       this.faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
         baseOptions: {
-          modelAssetPath: `https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task`,
+          modelAssetPath: localModelPath,
           delegate: 'GPU',
         },
         runningMode: 'VIDEO',
@@ -32,14 +33,11 @@ export class EyeTrackingEngine {
 
       this.isInitialized = true;
     } catch (err) {
-      console.warn('GPU delegate veya online model başarısız oldu, CPU ile tekrar deneniyor...', err);
-      // Fallback
-      const vision = await FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm'
-      );
+      console.warn('GPU delegate başarısız oldu, yerel CPU modeli ile tekrar deneniyor...', err);
+      const vision = await FilesetResolver.forVisionTasks(localWasmPath);
       this.faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
         baseOptions: {
-          modelAssetPath: `https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task`,
+          modelAssetPath: localModelPath,
           delegate: 'CPU',
         },
         runningMode: 'VIDEO',
