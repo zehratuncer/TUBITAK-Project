@@ -21,10 +21,14 @@ wheels/
 .installed.cfg
 *.egg
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 venv/
 .venv/
 
-# Node
+# Node / Frontend
 node_modules/
 npm-debug.log*
 yarn-debug.log*
@@ -33,18 +37,70 @@ yarn-error.log*
 frontend/dist/
 frontend/dist-ssr/
 
-# Environment and Data
+# Environment & Secrets
 .env
-data/*.db
-data/*.db-wal
-data/*.db-shm
-data/videos/*
-analysis/reports/
-!data/videos/.gitkeep
-!data/.gitkeep
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+credentials/
 
-# IDE and OS
+# Databases (SQLite & backups)
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Research Data, Videos & Media (never commit participant data or videos)
+data/*
+!data/.gitkeep
+!data/videos/
+data/videos/*
+!data/videos/.gitkeep
+*.mp4
+*.webm
+*.mov
+*.avi
+*.mkv
+*.m4v
+*.wmv
+*.flv
+*.mpeg
+*.mpg
+*.3gp
+
+# Analysis Reports, Exports & Model Artifacts
+analysis/reports/
+exports/
+backups/
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.parquet
+*.feather
+*.pkl
+*.pickle
+*.joblib
+
+# Logs & Temporary Files
+logs/
+*.log
+*.tmp
+*.bak
+*.swp
+
+# IDE & OS
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+Desktop.ini
